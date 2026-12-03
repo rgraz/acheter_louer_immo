@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acheter ou louer ? Simulateur immobilier</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f3f2ee;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --wash: rgba(11, 11, 11, 0.045);
+    --field: #ffffff;
+    --accent: #2a78d6;
+    /* séries */
+    --c-capital: #2a78d6;
+    --c-cout: #1baf7a;
+    --c-charges: #6250d6;
+    --c-achat: #2a78d6;
+    --c-location: #eb6834;
+    --c-fraisloc: #e87ba4;
+    --c-recettes: #008300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #f0efec;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --wash: rgba(255, 255, 255, 0.06);
+      --field: #232322;
+      --accent: #3987e5;
+      --c-capital: #3987e5;
+      --c-cout: #199e70;
+      --c-charges: #9085e9;
+      --c-achat: #3987e5;
+      --c-location: #d95926;
+      --c-fraisloc: #d55181;
+      --c-recettes: #0ca30c;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 28px 24px 48px; }
+  header.top { margin-bottom: 20px; }
+  header.top h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; font-weight: 650; letter-spacing: -0.01em; }
+  header.top p { margin: 0; color: var(--ink-2); }
+
+  .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  .card {
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px var(--border);
+    padding: 20px;
+  }
+  .card + .card, .results > * + * { margin-top: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 2px; font-weight: 620; }
+  .card .sub { margin: 0 0 14px; color: var(--ink-2); font-size: 13px; }
+
+  /* ---------- Panneau d'entrée ---------- */
+  aside.panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  @media (max-width: 920px) { aside.panel { position: static; max-height: none; } }
+  .panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .panel-head h2 { margin: 0; }
+  button.link {
+    background: none; border: 0; padding: 4px 6px; margin: -4px -6px;
+    color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; border-radius: 6px;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  button.link:hover { background: var(--wash); color: var(--ink); }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  fieldset + fieldset { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--grid); }
+  legend.group { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .field { padding: 7px 0 4px; }
+  .field-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .field label { color: var(--ink); font-size: 13.5px; }
+  .num {
+    display: flex; align-items: center; gap: 0;
+    background: var(--field); border-radius: 8px; box-shadow: 0 0 0 1px var(--border);
+    padding: 0 8px 0 0; flex: none;
+  }
+  .num:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+  .num input {
+    width: 84px; border: 0; background: transparent; color: var(--ink);
+    font: inherit; font-variant-numeric: tabular-nums; text-align: right;
+    padding: 6px 6px 6px 8px; outline: none;
+    -moz-appearance: textfield; appearance: textfield;
+  }
+  .num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .num .unit { color: var(--muted); font-size: 12.5px; white-space: nowrap; min-width: 44px; }
+  input[type=range] { width: 100%; margin: 8px 0 0; accent-color: var(--accent); height: 18px; }
+  .hint { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .field.off { opacity: .45; }
+  .field[hidden], .subhead[hidden] { display: none; }
+  .subhead { margin: 12px 0 2px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  .sel {
+    font: inherit; font-size: 13px; color: var(--ink); background: var(--field); border: 0; border-radius: 8px;
+    box-shadow: 0 0 0 1px var(--border); padding: 6px 8px; max-width: 190px; outline: none;
+  }
+  .sel:focus { box-shadow: 0 0 0 2px var(--accent); }
+  .muted-inline { color: var(--muted); font-weight: 400; }
+  .toggle { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0 2px; cursor: pointer; }
+  .toggle input { margin: 2px 0 0; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  .toggle span { font-size: 13.5px; }
+
+  /* ---------- Verdict & tuiles ---------- */
+  .verdict .eyebrow { font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
+  .verdict .hero { font-size: 48px; line-height: 1.05; font-weight: 640; letter-spacing: -0.02em; margin: 0 0 10px; }
+  .verdict p.text { margin: 0; color: var(--ink-2); max-width: 70ch; font-size: 14.5px; }
+  .verdict p.text strong { color: var(--ink); font-weight: 600; }
+  @media (max-width: 560px) { .verdict .hero { font-size: 38px; } }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tiles.tiles-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 4px 0 6px; }
+  .tiles.tiles-3 .tile { box-shadow: none; background: var(--wash); }
+  @media (max-width: 700px) { .tiles.tiles-3 { grid-template-columns: minmax(0, 1fr); } }
+  #loc-body[hidden] { display: none; }
+  table.compare { margin-top: 18px; }
+  table.compare td:nth-child(2), table.compare td:nth-child(3), table.compare th:nth-child(2), table.compare th:nth-child(3) { width: 24%; }
+  table.compare tr.section td { font-weight: 600; color: var(--ink-2); font-size: 12.5px; padding-top: 14px; border-bottom: 1px solid var(--axis); }
+  table.compare .na { color: var(--muted); }
+  .tile { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--border); padding: 14px 16px; }
+  .tile .label { font-size: 13px; color: var(--ink-2); }
+  .tile .value { font-size: 24px; font-weight: 620; margin: 4px 0 2px; letter-spacing: -0.01em; }
+  .tile .meta { font-size: 12.5px; color: var(--muted); }
+
+  /* ---------- Mensualités ---------- */
+  .equation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 16px; font-size: 14px; color: var(--ink-2); }
+  .equation b { color: var(--ink); font-weight: 600; font-size: 18px; }
+  .equation .op { color: var(--muted); }
+  .equation .total b { font-size: 22px; }
+  .segbar { display: flex; gap: 2px; height: 28px; margin: 4px 0 10px; }
+  .segbar .part {
+    border-radius: 4px; min-width: 0; overflow: hidden; display: flex; align-items: center;
+    padding: 0 8px; color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap;
+    font-variant-numeric: tabular-nums; outline-offset: 2px;
+  }
+  .segbar .part:focus-visible { outline: 2px solid var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
+  .legend .item { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .ln { display: inline-block; width: 16px; height: 2px; border-radius: 1px; flex: none; }
+  .legend .val { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  table.breakdown { margin-top: 12px; font-size: 13.5px; }
+  table th, table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  table th:first-child, table td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+  table th:last-child, table td:last-child { padding-right: 0; }
+  table thead th { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+  table tr.total td { font-weight: 620; color: var(--ink); border-bottom: 0; border-top: 1px solid var(--axis); }
+  table tr.sub td { color: var(--ink-2); font-size: 12.5px; padding-top: 3px; padding-bottom: 3px; }
+  table tr.sub td:first-child { padding-left: 17px; }
+  table tr.ref td { color: var(--ink-2); border-bottom: 0; }
+  .rowname { display: inline-flex; align-items: center; gap: 7px; }
+  .note { margin: 12px 0 0; color: var(--ink-2); font-size: 13px; }
+
+  /* ---------- Graphiques ---------- */
+  .chart { position: relative; width: 100%; outline: none; border-radius: 8px; }
+  .chart:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { font-family: inherit; }
+  .tip {
+    position: absolute; pointer-events: none; z-index: 5;
+    background: var(--surface); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--border), 0 6px 20px rgba(0,0,0,0.14);
+    border-radius: 10px; padding: 10px 12px; font-size: 12.5px; min-width: 210px;
+    font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .08s;
+  }
+  .tip.on { opacity: 1; }
+  .tip .t-head { font-weight: 620; margin-bottom: 6px; font-size: 13px; }
+  .tip .t-row { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 1.5px 0; }
+  .tip .t-row .k { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); }
+  .tip .t-row.strong .k, .tip .t-row.strong .v { color: var(--ink); font-weight: 600; }
+  .tip .t-sep { border-top: 1px solid var(--grid); margin: 5px 0; }
+  .tip .t-detail { color: var(--muted); font-size: 11.5px; padding: 0 0 3px 17px; }
+  .tip .sw { width: 10px; height: 10px; border-radius: 3px; }
+  .tip .ln { width: 12px; height: 2px; border-radius: 1px; }
+
+  details.card > summary { cursor: pointer; font-weight: 620; font-size: 16px; list-style: none; display: flex; align-items: center; gap: 8px; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before { content: "›"; display: inline-block; width: 12px; color: var(--muted); transition: transform .15s; font-size: 18px; line-height: 1; }
+  details.card[open] > summary::before { transform: rotate(90deg); }
+  details.card > summary .sum-sub { font-weight: 400; color: var(--ink-2); font-size: 13px; }
+  .table-scroll { overflow-x: auto; margin-top: 12px; }
+  table.years { font-size: 13px; }
+  table.years th, table.years td { padding: 6px 8px; }
+  table.years thead th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+  table.years tbody tr:hover td { background: var(--wash); }
+  table.years tr.mark td { font-weight: 600; }
+  .method { color: var(--ink-2); font-size: 13.5px; }
+  .method ul { padding-left: 18px; margin: 10px 0 0; }
+  .method li { margin: 0 0 7px; }
+  .method strong { color: var(--ink); font-weight: 600; }
+  footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
+
+  /* ---------- Configurations ---------- */
+  :root { --critical: #d03b3b; --ok: #006300; --btn: #2a78d6; }
+  @media (prefers-color-scheme: dark) { :root { --ok: #0ca30c; } }
+  .configbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 18px; margin-bottom: 20px; }
+  .cfg-info { min-width: 0; flex: 1 1 320px; }
+  .cfg-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .cfg-eyebrow { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  #cfg-name { font-size: 15px; font-weight: 620; overflow-wrap: anywhere; }
+  #cfg-name.muted { color: var(--ink-2); font-weight: 500; }
+  .badge { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--wash); color: var(--ink-2); box-shadow: 0 0 0 1px var(--border); font-weight: 500; white-space: nowrap; }
+  .badge[hidden] { display: none; }
+  .cfg-status { font-size: 12.5px; color: var(--ok); }
+  .cfg-comment {
+    margin: 4px 0 0; color: var(--ink-2); font-size: 13px; white-space: pre-line; max-width: 95ch; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .cfg-comment[hidden] { display: none; }
+  .cfg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    appearance: none; border: 0; background: var(--field); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--border); border-radius: 8px; padding: 7px 12px;
+    font: inherit; font-size: 13.5px; line-height: 1.3; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  }
+  .btn:hover { box-shadow: 0 0 0 1px var(--muted); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--btn); color: #fff; box-shadow: none; font-weight: 560; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.sm { padding: 5px 10px; font-size: 12.5px; }
+  .btn.danger { color: var(--critical); }
+  .btn.danger.armed { background: var(--critical); color: #fff; box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: default; box-shadow: 0 0 0 1px var(--border); }
+  .btn[hidden] { display: none; }
+  .count { font-size: 11.5px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--wash); color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+
+  dialog {
+    border: 0; padding: 0; border-radius: 14px; background: var(--surface); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--border), 0 24px 64px rgba(0, 0, 0, .28);
+    width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+  }
+  dialog.wide { width: min(800px, calc(100vw - 24px)); }
+  dialog::backdrop { background: rgba(10, 10, 10, .42); }
+  .dlg { padding: 20px; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 24px); }
+  .dlg h2 { margin: 0 0 6px; font-size: 17px; font-weight: 640; }
+  .lbl { font-size: 13px; font-weight: 560; margin-top: 6px; }
+  .lbl .opt { font-weight: 400; color: var(--muted); }
+  .txt { width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--border); padding: 8px 10px; outline: none; }
+  .txt:focus { box-shadow: 0 0 0 2px var(--accent); }
+  textarea.txt { resize: vertical; min-height: 96px; line-height: 1.45; }
+  .save-summary { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--wash); font-size: 12.5px; color: var(--ink-2); display: grid; gap: 3px; }
+  .save-summary .hypo { color: var(--muted); }
+  .save-summary .res { color: var(--ink); font-weight: 560; }
+  .err { margin: 4px 0 0; color: var(--critical); font-size: 12.5px; }
+  .err:empty { display: none; }
+  .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .dlg-actions .spacer { flex: 1; }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .dlg-head h2 { margin: 0; }
+  .storage-note { margin: 0 0 6px; color: var(--ink-2); font-size: 12.5px; }
+  .cfg-list { overflow: auto; flex: 1 1 auto; min-height: 90px; display: flex; flex-direction: column; gap: 8px; margin: 8px -4px 0; padding: 4px; }
+  .cfg-item { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; padding: 12px 14px; border-radius: 10px; box-shadow: 0 0 0 1px var(--border); flex: none; }
+  .cfg-item.current { box-shadow: 0 0 0 2px var(--accent); }
+  .cfg-item-main { min-width: 0; flex: 1; }
+  .cfg-item-title { font-weight: 620; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .cfg-item-date { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .cfg-item-comment { margin: 7px 0 0; font-size: 13px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+  .cfg-item-params { margin-top: 7px; font-size: 12.5px; color: var(--ink-2); }
+  .cfg-item-res { font-size: 12.5px; color: var(--ink); font-weight: 560; margin-top: 2px; }
+  .cfg-item-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; }
+  @media (max-width: 600px) {
+    .cfg-item { flex-direction: column; gap: 10px; }
+    .cfg-item-actions { flex-direction: row; flex-wrap: wrap; }
+  }
+  .dlg-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--grid); }
+  .import-msg { font-size: 12.5px; color: var(--ink-2); }
+  .empty { color: var(--ink-2); font-size: 13px; padding: 18px 4px; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Acheter ou louer ?</h1>
+    <p>Mensualités d'un achat immobilier et comparaison de rentabilité avec la location, année après année.</p>
+  </header>
+
+  <section class="card configbar" aria-label="Configuration">
+    <div class="cfg-info">
+      <div class="cfg-line">
+        <span class="cfg-eyebrow">Configuration</span>
+        <strong id="cfg-name">Non enregistrée</strong>
+        <span class="badge" id="cfg-dirty" hidden>modifiée</span>
+        <span class="cfg-status" id="cfg-status" role="status" aria-live="polite"></span>
+      </div>
+      <p class="cfg-comment" id="cfg-comment" hidden></p>
+    </div>
+    <div class="cfg-actions">
+      <button type="button" class="btn" id="btn-list">Mes configurations <span class="count" id="cfg-count">0</span></button>
+      <button type="button" class="btn primary" id="btn-save">Enregistrer…</button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="card panel" aria-label="Paramètres">
+      <div class="panel-head">
+        <h2>Paramètres</h2>
+        <button type="button" class="link" id="reset">Réinitialiser</button>
+      </div>
+      <form id="form" autocomplete="off" onsubmit="return false"></form>
+    </aside>
+
+    <main class="results">
+      <section class="card verdict" aria-live="polite">
+        <p class="eyebrow" id="hero-label">Seuil de rentabilité de l'achat</p>
+        <p class="hero" id="hero">–</p>
+        <p class="text" id="verdict-text"></p>
+      </section>
+
+      <section class="tiles" id="tiles" aria-label="Chiffres clés"></section>
+
+      <section class="card" id="bilan-card" hidden>
+        <h2 id="bilan-title">Bilan de la revente</h2>
+        <p class="sub">Ce que vous récupérez en revendant, comparé au patrimoine du locataire à la même date.</p>
+        <table class="breakdown" id="bilan"></table>
+        <p class="note" id="bilan-note"></p>
+      </section>
+
+      <section class="card">
+        <h2>Mensualités de l'achat</h2>
+        <p class="sub" id="mens-sub">Ce que vous payez chaque mois pendant le prêt.</p>
+        <div class="equation" id="equation"></div>
+        <div class="segbar" id="segbar" role="img"></div>
+        <div class="legend" id="segbar-legend"></div>
+        <table class="breakdown" id="breakdown"></table>
+        <p class="note" id="mens-note"></p>
+      </section>
+
+      <section class="card" id="loc-card" hidden>
+        <h2 id="loc-title">Mise en location</h2>
+        <p class="sub" id="loc-sub"></p>
+        <div id="loc-body">
+          <div class="tiles tiles-3" id="loc-tiles"></div>
+          <table class="breakdown" id="loc-table"></table>
+          <p class="note" id="loc-note"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Effort mensuel, année par année</h2>
+        <p class="sub" id="effort-sub">Moyenne mensuelle de chaque année pour l'achat (barres) comparée au loyer en location (ligne).</p>
+        <div class="legend" id="legend-effort"></div>
+        <div class="chart" id="chart-effort" tabindex="0" aria-label="Graphique de l'effort mensuel par année. Utilisez les flèches gauche et droite pour parcourir les années."></div>
+      </section>
+
+      <section class="card">
+        <h2>Placement de l'apport et des écarts mensuels</h2>
+        <p class="sub" id="place-sub"></p>
+        <div class="legend" id="legend-epargne"></div>
+        <div class="chart" id="chart-epargne" tabindex="0" aria-label="Épargne mensuelle placée par l'acheteur ou le locataire, année par année. Flèches gauche et droite pour parcourir les années."></div>
+        <table class="breakdown compare" id="place-table"></table>
+        <p class="note" id="place-note"></p>
+      </section>
+
+      <section class="card">
+        <h2>Patrimoine net : acheter ou louer</h2>
+        <p class="sub" id="patri-sub"></p>
+        <div class="legend" id="legend-patri"></div>
+        <div class="chart" id="chart-patri" tabindex="0" aria-label="Graphique du patrimoine net. Utilisez les flèches gauche et droite pour parcourir les années."></div>
+      </section>
+
+      <section class="card">
+        <h2>Gain de l'achat selon la date de revente</h2>
+        <p class="sub" id="gain-sub"></p>
+        <div class="legend" id="legend-gain"></div>
+        <div class="chart" id="chart-gain" tabindex="0" aria-label="Graphique du gain de l'achat selon l'année de revente. Flèches gauche et droite pour parcourir les années, Entrée pour simuler la revente sélectionnée."></div>
+      </section>
+
+      <details class="card" id="table-card">
+        <summary>Détail année par année <span class="sum-sub">· tableau</span></summary>
+        <div class="table-scroll"><table class="years" id="years"></table></div>
+      </details>
+
+      <details class="card">
+        <summary>Méthode et hypothèses</summary>
+        <div class="method" id="method"></div>
+      </details>
+
+      <footer>Simulation indicative, en euros courants. Ne constitue pas un conseil financier.</footer>
+    </main>
+  </div>
+</div>
+
+<dialog id="dlg-save" aria-labelledby="save-title">
+  <form id="save-form" class="dlg" novalidate>
+    <h2 id="save-title">Enregistrer la configuration</h2>
+    <label class="lbl" for="save-name">Nom</label>
+    <input class="txt" id="save-name" maxlength="80" autocomplete="off">
+    <label class="lbl" for="save-comment">Commentaire <span class="opt">(facultatif)</span></label>
+    <textarea class="txt" id="save-comment" rows="4" maxlength="2000" placeholder="Ex. : T3 de 65 m² à Lyon 7e, offre de prêt de la banque X, loyer estimé d'après les annonces du quartier."></textarea>
+    <div class="save-summary" id="save-summary"></div>
+    <p class="err" id="save-error" role="alert"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="save-cancel">Annuler</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="save-secondary" hidden>Enregistrer comme nouvelle</button>
+      <button type="submit" class="btn primary" id="save-primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-list" class="wide" aria-labelledby="list-title">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="list-title">Mes configurations</h2>
+      <button type="button" class="btn" id="list-close">Fermer</button>
+    </div>
+    <p class="storage-note" id="storage-note"></p>
+    <input type="search" class="txt" id="cfg-search" placeholder="Rechercher dans les noms et commentaires" aria-label="Rechercher une configuration">
+    <div class="cfg-list" id="cfg-list"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="btn-export">Exporter tout (.json)</button>
+      <button type="button" class="btn" id="btn-import">Importer un fichier…</button>
+      <input type="file" id="file-import" accept=".json,application/json" hidden>
+      <span class="import-msg" id="import-msg" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ======================= Paramètres ======================= */
+  const GROUPS = [
+    { title: "Le projet", items: [
+      { id: "apport", label: "Apport", unit: "k€", def: 300, min: 0, max: 1500, step: 5 },
+      { id: "prix", label: "Prix de l'appartement", unit: "k€", def: 500, min: 50, max: 3000, step: 5 },
+      { id: "duree", label: "Durée du prêt", unit: "ans", def: 15, min: 1, max: 30, step: 1 },
+      { id: "taux", label: "Taux d'emprunt", unit: "%", def: 3.5, min: 0, max: 8, step: 0.05 }
+    ]},
+    { title: "Coûts courants", items: [
+      { id: "charges", label: "Charges + taxe foncière", unit: "€/mois", def: 200, min: 0, max: 1500, step: 10 },
+      { id: "travaux", label: "Travaux et entretien", unit: "€/an", def: 1500, min: 0, max: 15000, step: 100,
+        hint: "À la charge du propriétaire uniquement. Réparations, rafraîchissement (peinture, sols, équipements) et part des gros travaux de copropriété votés en assemblée générale (ravalement, toiture), en plus des charges courantes. Montant moyen lissé sur l'année et indexé." },
+      { id: "loyer", label: "Loyer si pas d'achat", unit: "€/mois", def: 1600, min: 0, max: 8000, step: 50,
+        hint: "Charges comprises, pour se comparer aux charges et à la taxe foncière payées par le propriétaire." }
+    ]},
+    { title: "Rendements", items: [
+      { id: "placement", label: "Rendement du placement", unit: "%/an", def: 2, min: 0, max: 10, step: 0.1, hint: "Net d'impôts et de frais. S'applique à l'apport du locataire et à l'épargne mensuelle des deux ménages." },
+      { id: "croissance", label: "Croissance de l'immobilier", unit: "%/an", def: 1, min: -5, max: 8, step: 0.1 }
+    ]},
+    { title: "Mise en location",
+      toggleTop: { id: "location", label: "Mettre le bien en location", def: false,
+        hint: "Vous déménagez et louez le bien. Vous payez alors vous-même un loyer, le même que dans le scénario location." },
+      items: [
+      { id: "anneeLocation", label: "Mise en location au bout de", unit: "ans", def: 5, min: 0, max: 30, step: 1, dependsOn: "location", hideOff: true, hint: "0 = dès l'achat (investissement locatif)." },
+      { id: "loyerPercu", label: "Loyer perçu", unit: "€/mois", def: 1600, min: 0, max: 8000, step: 50, dependsOn: "location", hideOff: true,
+        hint: "Charges comprises, aux prix d'aujourd'hui, indexé chaque année. En meublé, comptez 10 à 13 % de plus. À Lyon et Villeurbanne, l'encadrement des loyers est prolongé jusqu'en novembre 2028." },
+      { type: "select", id: "regime", label: "Fiscalité", def: "nu_reel", dependsOn: "location", hideOff: true, options: [
+        { v: "nu_reel", label: "Location nue, réel" },
+        { v: "nu_micro", label: "Location nue, micro-foncier" },
+        { v: "meuble_micro", label: "Meublé, micro-BIC" },
+        { v: "meuble_reel", label: "Meublé, LMNP au réel" },
+        { v: "aucun", label: "Sans impôt" }
+      ], hint: "Micro-foncier : loyers jusqu'à 15 000 €/an (abattement de 30 %). Micro-BIC : abattement de 50 %. Au réel : charges et intérêts déduits, plus l'amortissement du bien en meublé." },
+      { type: "select", id: "tmi", label: "Tranche d'imposition", def: 30, dependsOn: "location", hideOff: true,
+        options: [0, 11, 30, 41, 45].map(v => ({ v, label: v + " %" })),
+        hint: "S'y ajoutent les prélèvements sociaux : 17,2 % en location nue, 18,6 % en meublé." },
+      { type: "heading", key: "frais-loc", label: "Frais de location", dependsOn: "location", hideOff: true },
+      { id: "gestion", label: "Gestion par une agence", unit: "% loyers", def: 7, min: 0, max: 12, step: 0.5, dependsOn: "location", hideOff: true, hint: "6 à 9 % TTC en moyenne. 0 si vous gérez vous-même." },
+      { id: "gli", label: "Assurance loyers impayés", unit: "% loyers", def: 3, min: 0, max: 6, step: 0.1, dependsOn: "location", hideOff: true, hint: "2 à 4,5 % du loyer charges comprises." },
+      { id: "pno", label: "Assurance propriétaire non occupant", unit: "€/an", def: 120, min: 0, max: 1000, step: 10, dependsOn: "location", hideOff: true },
+      { id: "entretien", label: "Entretien en plus quand le bien est loué", unit: "€/an", def: 300, min: 0, max: 5000, step: 50, dependsOn: "location", hideOff: true, hint: "S'ajoute aux travaux annuels : remise en état entre deux locataires, usure plus rapide." },
+      { id: "dureeLocataire", label: "Durée moyenne d'un locataire", unit: "ans", def: 3, min: 0.5, max: 10, step: 0.5, dependsOn: "location", hideOff: true, hint: "Environ 3 ans en location nue, plutôt 1 à 2 ans en meublé." },
+      { id: "vacance", label: "Vacance à chaque départ", unit: "sem.", def: 4, min: 0, max: 26, step: 1, dependsOn: "location", hideOff: true },
+      { id: "fraisRelocation", label: "Frais d'agence par nouveau locataire", unit: "€", def: 1000, min: 0, max: 5000, step: 50, dependsOn: "location", hideOff: true, hint: "Recherche du locataire, bail, état des lieux. Le bailleur paie au moins autant que le locataire (plafonné à 13 €/m² à Lyon)." },
+      { id: "ameublement", label: "Ameublement", unit: "€", def: 6000, min: 0, max: 30000, step: 500, dependsOn: "location", hideOff: true, showIf: st => String(st.regime).startsWith("meuble"), hint: "Achat du mobilier à la mise en location." },
+      { id: "fraisMeuble", label: "Comptabilité et CFE", unit: "€/an", def: 500, min: 0, max: 3000, step: 50, dependsOn: "location", hideOff: true, showIf: st => String(st.regime).startsWith("meuble"), hint: "Expert-comptable au réel (300 à 600 €/an) et cotisation foncière des entreprises." }
+    ]},
+    { title: "Revente anticipée",
+      toggleTop: { id: "revente", label: "Revendre le bien avant l'horizon", def: false,
+        hint: "Le capital restant dû est remboursé par anticipation, sans pénalité. Après la revente, vous redevenez locataire." },
+      items: [
+      { id: "anneeRevente", label: "Revente au bout de", unit: "ans", def: 10, min: 1, max: 30, step: 1, dependsOn: "revente" },
+      { id: "fraisRevente", label: "Frais de revente", unit: "% prix", def: 0, min: 0, max: 10, step: 0.1, hint: "Agence : ≈ 4 à 5 % du prix de vente. Pris en compte aussi dans le seuil de rentabilité." }
+    ]},
+    { title: "Hypothèses complémentaires", items: [
+      { id: "notaire", label: "Frais de notaire", unit: "% prix", def: 7.5, min: 0, max: 12, step: 0.1, hint: "≈ 7,5 % dans l'ancien, 2 à 3 % dans le neuf. Payés avec l'apport." },
+      { id: "assurance", label: "Assurance emprunteur", unit: "%/an", def: 0.3, min: 0, max: 1, step: 0.01, hint: "En % du capital emprunté." },
+      { id: "indexation", label: "Hausse des loyers, charges et travaux", unit: "%/an", def: 1, min: 0, max: 6, step: 0.1 },
+      { id: "horizon", label: "Horizon d'analyse", unit: "ans", def: 30, min: 5, max: 50, step: 1 }
+    ], toggle: { id: "investir", label: "Comparer à budget égal (placer la différence)", def: true,
+      hint: "Chaque mois, celui qui dépense le moins (acheteur ou locataire) place l'écart au taux de placement. Décoché : l'écart est considéré comme dépensé, ce qui avantage le scénario le plus cher." } }
+  ];
+  const ALL_ITEMS = GROUPS.flatMap(g => g.items);
+  const FIELDS = ALL_ITEMS.filter(f => !f.type);
+  const SELECTS = ALL_ITEMS.filter(f => f.type === "select");
+  const TOGGLES = GROUPS.flatMap(g => [g.toggleTop, g.toggle].filter(Boolean));
+  const DEFAULTS = Object.fromEntries(FIELDS.map(f => [f.id, f.def])
+    .concat(SELECTS.map(f => [f.id, f.def]))
+    .concat(TOGGLES.map(t => [t.id, t.def])));
+  // Valeur d'une liste déroulante, ou undefined si elle n'en fait pas partie
+  const selValue = (f, raw) => {
+    const v = typeof f.def === "number" ? Number(raw) : String(raw);
+    return f.options.some(o => o.v === v) ? v : undefined;
+  };
+  let state = Object.assign({}, DEFAULTS);
+
+  /* ======================= Format ======================= */
+  const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+  const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+  const nf2 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+  const r0 = v => { const x = Math.round(v); return x === 0 ? 0 : x; };
+  const eur = v => nf0.format(r0(v)) + " €";
+  const signedEur = v => (r0(v) > 0 ? "+" : r0(v) < 0 ? "−" : "") + eur(Math.abs(v));
+  const kEur = v => {
+    const a = Math.abs(v), s = v < 0 ? "−" : "";
+    if (a >= 1e6) return s + nf2.format(a / 1e6) + " M€";
+    if (a >= 1e3) return s + nf0.format(Math.round(a / 1e3)) + " k€";
+    return s + nf0.format(Math.round(a)) + " €";
+  };
+  const pct = v => nf1.format(v) + " %";
+  function duration(months) {
+    const y = Math.floor(months / 12), m = months % 12;
+    const parts = [];
+    if (y) parts.push(y + (y > 1 ? " ans" : " an"));
+    if (m) parts.push(m + " mois");
+    return parts.join(" et ") || "0 mois";
+  }
+
+  /* ======================= Modèle ======================= */
+  // Scénario complet. Avec revente, le seuil et le « gain selon la date de revente »
+  // viennent du scénario sans revente (on y lit, pour chaque date, ce que donnerait une vente).
+  function simulate(p) {
+    const base = core(p, null);
+    if (!p.revente) return base;
+    const R = Math.min(base.Hm, Math.max(1, Math.round(p.anneeRevente * 12)));
+    const s = core(p, R);
+    s.sellGaps = base.sellGaps;
+    s.breakEven = base.breakEven;
+    s.reventeRamenee = p.anneeRevente * 12 > base.Hm;
+    return s;
+  }
+
+  // Constantes fiscales 2026
+  const PS_FONCIER = 0.172;            // revenus fonciers (location nue)
+  const PS_MEUBLE = 0.186;             // BIC des loueurs en meublé (LFSS 2026)
+  const PS_PV = 0.172, IR_PV = 0.19;   // plus-values immobilières
+  const PLAFOND_MICRO_FONCIER = 15000, PLAFOND_MICRO_BIC = 83600;
+  const PART_BATI = 0.85, AMORT_BATI_ANS = 30, AMORT_MEUBLE_ANS = 7;
+
+  // Abattements pour durée de détention (CGI art. 150 VC ; prélèvements sociaux)
+  function abattementsPV(n) {
+    const ir = n <= 5 ? 0 : n <= 21 ? (n - 5) * 0.06 : 1;
+    const ps = n <= 5 ? 0 : n <= 21 ? (n - 5) * 0.0165 : n === 22 ? 0.28 : Math.min(1, 0.28 + (n - 22) * 0.09);
+    return { ir: Math.min(1, ir), ps };
+  }
+  function surtaxePV(base) {
+    if (base <= 50000) return 0;
+    const t = base <= 100000 ? 0.02 : base <= 150000 ? 0.03 : base <= 200000 ? 0.04 : base <= 250000 ? 0.05 : 0.06;
+    return base * t;
+  }
+  // Impôt sur la plus-value d'un bien qui n'est plus la résidence principale (vendu alors qu'il est loué)
+  function impotPV(P, F, m, prixVente, fraisVente, amortDeduits) {
+    const n = Math.floor(m / 12);
+    const prixAcq = P + Math.max(F, 0.075 * P) + (m > 60 ? 0.15 * P : 0) - amortDeduits;
+    const pv = prixVente - fraisVente - prixAcq;
+    if (pv <= 0) return { pv: 0, ir: 0, ps: 0, surtaxe: 0, total: 0, n };
+    const a = abattementsPV(n);
+    const baseIR = pv * (1 - a.ir), basePS = pv * (1 - a.ps);
+    const ir = baseIR * IR_PV, ps = basePS * PS_PV, surtaxe = surtaxePV(baseIR);
+    return { pv, ir, ps, surtaxe, total: ir + ps + surtaxe, n };
+  }
+
+  function core(p, R) {
+    const P = p.prix * 1000, A = p.apport * 1000;
+    const fr = (p.fraisRevente || 0) / 100;
+    const F = P * p.notaire / 100;
+    const K = Math.max(0, P + F - A);          // capital emprunté
+    const surplus = Math.max(0, A - P - F);    // apport non utilisé (placé par l'acheteur)
+    const n = Math.max(1, Math.round(p.duree * 12));
+    const i = p.taux / 100 / 12;               // taux mensuel (proportionnel)
+    const M = K <= 0 ? 0 : (i === 0 ? K / n : K * i / (1 - Math.pow(1 + i, -n)));
+    const insM = K * p.assurance / 100 / 12;
+    const pm = Math.pow(1 + p.placement / 100, 1 / 12) - 1;
+    const gm = Math.pow(1 + p.croissance / 100, 1 / 12);
+    const Hm = Math.round(p.horizon * 12);
+
+    // Tableau d'amortissement complet (indépendant de l'horizon)
+    const trav = p.travaux || 0;              // travaux et entretien du propriétaire, en €/an
+    const loan = { interets: 0, assurance: 0, charges: 0, travaux: 0, loyer: 0, first: null };
+    {
+      let crd = K;
+      for (let m = 1; m <= n; m++) {
+        const f = Math.pow(1 + p.indexation / 100, Math.floor((m - 1) / 12));
+        let it = 0, cap = 0;
+        if (K > 0) { it = crd * i; cap = (m === n) ? crd : M - it; crd -= cap; }
+        loan.interets += it; loan.assurance += K > 0 ? insM : 0;
+        loan.charges += p.charges * f; loan.travaux += trav * f / 12; loan.loyer += p.loyer * f;
+        if (m === 1) loan.first = { capital: cap, interet: it, assurance: K > 0 ? insM : 0, charges: p.charges, travaux: trav / 12 };
+      }
+    }
+
+    // Mise en location : à partir du mois Lm + 1, tant que le bien n'est pas revendu
+    const Lm = p.location ? Math.max(0, Math.round(p.anneeLocation * 12)) : Infinity;
+    const meuble = p.regime === "meuble_micro" || p.regime === "meuble_reel";
+    const tmi = p.tmi / 100;
+    const psLoc = meuble ? PS_MEUBLE : PS_FONCIER;
+    const cycle = Math.max(1, Math.round(p.dureeLocataire * 12));   // mois entre deux changements de locataire
+    const vacM = p.vacance * 12 / 52;                                // mois sans loyer à chaque changement
+    let amortBatiAn = 0, amortMeubleAn = 0, reportBati = 0, reportMeuble = 0, deficit = 0, amortBatiDeduit = 0;
+    let fy = null, info = null, microRefuse = false;
+    const taxYears = [];
+    function closeFiscalYear() {
+      let regime = p.regime;
+      if (regime === "nu_micro" && fy.recettes > PLAFOND_MICRO_FONCIER) { regime = "nu_reel"; microRefuse = true; }
+      if (regime === "meuble_micro" && fy.recettes > PLAFOND_MICRO_BIC) { regime = "meuble_reel"; microRefuse = true; }
+      let base = 0, amortUsed = 0;
+      if (regime === "nu_micro") base = fy.recettes * 0.7;
+      else if (regime === "meuble_micro") base = fy.recettes * 0.5;
+      else if (regime === "nu_reel" || regime === "meuble_reel") {
+        let r = fy.recettes - fy.deductibles - deficit;     // déficit reporté sur les loyers suivants
+        if (r < 0) { deficit = -r; r = 0; } else deficit = 0;
+        if (regime === "meuble_reel") {                      // l'amortissement ne peut pas créer de déficit : l'excédent est reporté
+          const availB = fy.amortBati + reportBati, availM = fy.amortMeuble + reportMeuble, avail = availB + availM;
+          amortUsed = Math.min(avail, r);
+          const usedB = avail > 0 ? amortUsed * availB / avail : 0;
+          reportBati = availB - usedB;
+          reportMeuble = availM - (amortUsed - usedB);
+          amortBatiDeduit += usedB;
+        }
+        base = r - amortUsed;
+      }
+      const impot = regime === "aucun" ? 0 : Math.max(0, base) * (tmi + psLoc);
+      taxYears.push({ recettes: fy.recettes, deductibles: fy.deductibles, base, amortUsed, impot, regime });
+      fy = null;
+      return impot;
+    }
+
+    // Simulation mois par mois sur l'horizon
+    let crd = K, portB = surplus, portR = A, V = P, owned = true, sale = null;
+    // Placements suivis séparément (même taux pour tous) :
+    //  locataire : pRa = apport placé, pRe = écarts mensuels placés (versR = total versé)
+    //  acheteur  : pBs = apport non utilisé, pBe = écarts mensuels placés (versB = total versé), pBv = produit de la revente
+    let pRa = A, pRe = 0, versR = 0, pBs = surplus, pBe = 0, versB = 0, pBv = 0;
+    let budget = 0;   // dépense cumulée de chaque ménage pour le logement et l'épargne (identique si la différence est placée)
+    const cum = { capital: 0, interet: 0, assur: 0, charges: 0, travaux: 0, loyer: 0, recettes: 0, fraisLoc: 0, impot: 0, loyerPerso: 0 };
+    const comps0 = { pRa, pRe, versR, pBs, pBe, versB, pBv, budget };
+    const months = [{ m: 0, V: P, crd: K, portB, portR, WB: P - K + portB, WR: portR, owned: true, rented: false, amortBatiDeduit: 0, c: comps0 }];
+    const years = [];
+    for (let m = 1; m <= Hm; m++) {
+      const y = Math.floor((m - 1) / 12);
+      const f = Math.pow(1 + p.indexation / 100, y);
+      const loyer = p.loyer * f;
+      const heldThisMonth = owned;
+      const rented = owned && m > Lm;
+      let interet = 0, capital = 0, assur = 0, charges = 0, travaux = 0, loyerApres = 0;
+      let recettes = 0, fraisLoc = 0, loyerPerso = 0, impot = 0;
+      if (owned) {
+        charges = p.charges * f;
+        travaux = trav * f / 12;
+        if (K > 0 && m <= n) {
+          interet = crd * i;
+          capital = (m === n) ? crd : M - interet;
+          crd = (m === n) ? 0 : crd - capital;
+          assur = insM;
+        }
+      } else {
+        loyerApres = loyer; // bien revendu : l'ancien propriétaire paie le même loyer que le locataire
+      }
+      if (rented) {
+        const t = m - Lm - 1;                    // mois écoulés depuis la mise en location
+        if (t === 0) {
+          info = { m0: m, V0: V, f0: f, first: { capital: 0, interet: 0, assur: 0 } };
+          amortBatiAn = meuble ? V * PART_BATI / AMORT_BATI_ANS : 0;            // base : valeur vénale à la mise en location
+          amortMeubleAn = meuble ? p.ameublement * f / AMORT_MEUBLE_ANS : 0;
+        }
+        const sc = t % cycle;                    // 0 = arrivée d'un nouveau locataire
+        const occ = Math.min(1, Math.max(0, sc + 1 - vacM));
+        recettes = p.loyerPercu * f * occ;
+        const gestion = recettes * p.gestion / 100, gli = recettes * p.gli / 100;
+        const pno = p.pno * f / 12, entretien = p.entretien * f / 12;
+        const reloc = sc === 0 ? p.fraisRelocation * f : 0;
+        const fraisMeuble = meuble ? p.fraisMeuble * f / 12 : 0;
+        const ameub = (meuble && t === 0) ? p.ameublement * f : 0;
+        fraisLoc = gestion + gli + pno + entretien + reloc + fraisMeuble + ameub;
+        loyerPerso = loyer;                      // le propriétaire se loge ailleurs, au loyer de marché
+        if (!fy) fy = { recettes: 0, deductibles: 0, amortBati: 0, amortMeuble: 0 };
+        fy.recettes += recettes;
+        fy.deductibles += interet + assur + charges + travaux + gestion + gli + pno + entretien + reloc + fraisMeuble;
+        fy.amortBati += amortBatiAn / 12;
+        fy.amortMeuble += t < AMORT_MEUBLE_ANS * 12 ? amortMeubleAn / 12 : 0;
+        if (t < 12) { info.first.capital += capital; info.first.interet += interet; info.first.assur += assur; }
+      }
+      if (fy && (m % 12 === 0 || m === R || m === Hm)) impot = closeFiscalYear();
+      const achat = capital + interet + assur + charges + travaux + loyerApres + fraisLoc + impot + loyerPerso - recettes;
+      pRa *= 1 + pm; pRe *= 1 + pm; pBs *= 1 + pm; pBe *= 1 + pm; pBv *= 1 + pm;
+      // Budget égal : celui qui dépense le moins ce mois-ci place la différence
+      const d = achat - loyer;
+      let placeR = 0, placeB = 0;
+      if (p.investir) {
+        if (d > 0) placeR = d; else placeB = -d;
+        pRe += placeR; versR += placeR;
+        pBe += placeB; versB += placeB;
+        budget += Math.max(achat, loyer);
+      }
+      portB = pBs + pBe + pBv;
+      portR = pRa + pRe;
+      V *= gm;
+      if (owned) {
+        cum.capital += capital; cum.interet += interet; cum.assur += assur; cum.charges += charges; cum.travaux += travaux; cum.loyer += loyer;
+        cum.recettes += recettes; cum.fraisLoc += fraisLoc; cum.impot += impot; cum.loyerPerso += loyerPerso;
+      }
+      if (R && m === R) {
+        // Revente au prix du marché, frais déduits ; capital restant dû remboursé sans pénalité.
+        // Bien loué au moment de la vente : ce n'est plus la résidence principale, la plus-value est imposable.
+        const fees = V * fr;
+        const pv = rented ? impotPV(P, F, m, V, fees, amortBatiDeduit) : null;
+        const pvTax = pv ? pv.total : 0;
+        const net = V - fees - crd - pvTax;
+        sale = { m, V, fees, crd, pv, pvTax, net, loue: rented, epargne: portB, cum: Object.assign({}, cum) };
+        pBv += net;
+        portB = pBs + pBe + pBv;
+        crd = 0;
+        owned = false;
+        sale.WB = portB; sale.WR = portR; sale.gap = portB - portR;
+      }
+      months.push({ m, V, crd, portB, portR, WB: owned ? V - crd + portB : portB, WR: portR, achat, loyer, owned, rented, amortBatiDeduit,
+        c: { pRa, pRe, versR, pBs, pBe, versB, pBv, budget } });
+      const Y = years[y] || (years[y] = { capital: 0, interet: 0, assur: 0, charges: 0, travaux: 0, loyer: 0, loyerApres: 0, held: 0, recettes: 0, fraisLoc: 0, impot: 0, loyerPerso: 0, rented: 0, ecart: 0, placeR: 0, placeB: 0 });
+      Y.ecart += d; Y.placeR += placeR; Y.placeB += placeB;
+      Y.capital += capital; Y.interet += interet; Y.assur += assur; Y.charges += charges; Y.travaux += travaux; Y.loyer += loyer; Y.loyerApres += loyerApres;
+      Y.recettes += recettes; Y.fraisLoc += fraisLoc; Y.impot += impot; Y.loyerPerso += loyerPerso;
+      if (heldThisMonth) Y.held++;
+      if (rented) Y.rented++;
+    }
+    years.forEach(Y => {
+      for (const k of ["capital", "interet", "assur", "charges", "travaux", "loyer", "loyerApres", "recettes", "fraisLoc", "impot", "loyerPerso", "ecart", "placeR", "placeB"]) Y[k] /= 12;
+      Y.cout = Y.interet + Y.assur;
+      Y.fraisImpot = Y.fraisLoc + Y.impot;
+      Y.chargesTrav = Y.charges + Y.travaux;
+      Y.total = Y.capital + Y.cout + Y.chargesTrav;
+      Y.stack = Y.total + Y.fraisImpot;
+      Y.net = Y.stack + Y.loyerPerso + Y.loyerApres - Y.recettes;
+    });
+
+    // Gain de l'achat si l'on revendait à la fin de chaque année
+    // (frais déduits, crédit soldé sans pénalité, impôt sur la plus-value si le bien est loué)
+    const pvAt = r => (r.owned && r.rented) ? impotPV(P, F, r.m, r.V, r.V * fr, r.amortBatiDeduit).total : 0;
+    const sellGap = r => r.WB - (r.owned ? r.V * fr : 0) - pvAt(r) - r.WR;
+    const sellGaps = [];
+    for (let y = 1; y * 12 <= Hm; y++) {
+      const r = months[y * 12];
+      const fees = r.owned ? r.V * fr : 0, pv = pvAt(r);
+      sellGaps.push({ y, V: r.V, fees, pv, crd: r.crd, epargne: r.portB, WB: r.WB - fees - pv, WR: r.WR, gap: sellGap(r) });
+    }
+
+    // Seuil : durée de détention à partir de laquelle revendre fait mieux que louer, jusqu'à l'horizon
+    let breakEven = null;
+    const last = months[Hm];
+    if (sellGap(last) >= 0) {
+      let k = Hm;
+      while (k > 0 && sellGap(months[k - 1]) >= 0) k--;
+      breakEven = k;
+    }
+
+    const loc = { enabled: !!p.location, active: !!info, Lm, info, meuble, cycle, vacM, amortBatiAn, amortMeubleAn, taxYears, microRefuse };
+    return { P, A, F, K, surplus, n, M, insM, Hm, fr, R, months, years, loan, breakEven, last, sale, sellGaps, loc, cum };
+  }
+
+  /* ======================= Formulaire ======================= */
+  const form = document.getElementById("form");
+  const inputs = {};
+  function buildForm() {
+    let html = "";
+    const toggleHTML = t => `<label class="toggle"><input type="checkbox" id="f-${t.id}"><span>${t.label}<p class="hint">${t.hint}</p></span></label>`;
+    GROUPS.forEach(g => {
+      html += `<fieldset><legend class="group">${g.title}</legend>`;
+      if (g.toggleTop) html += toggleHTML(g.toggleTop);
+      g.items.forEach(f => {
+        if (f.type === "heading") {
+          html += `<div class="subhead" id="hd-${f.key}">${f.label}</div>`;
+          return;
+        }
+        if (f.type === "select") {
+          html += `<div class="field" id="fld-${f.id}">
+            <div class="field-row">
+              <label for="f-${f.id}">${f.label}</label>
+              <select class="sel" id="f-${f.id}">${f.options.map(o => `<option value="${o.v}">${o.label}</option>`).join("")}</select>
+            </div>
+            ${f.hint ? `<p class="hint">${f.hint}</p>` : ""}
+          </div>`;
+          return;
+        }
+        html += `<div class="field" id="fld-${f.id}">
+          <div class="field-row">
+            <label for="f-${f.id}">${f.label}</label>
+            <span class="num"><input type="number" id="f-${f.id}" inputmode="decimal" min="${f.min}" step="${f.step}"><span class="unit">${f.unit}</span></span>
+          </div>
+          <input type="range" id="r-${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}" tabindex="-1">
+          ${f.hint ? `<p class="hint">${f.hint}</p>` : ""}
+        </div>`;
+      });
+      if (g.toggle) html += toggleHTML(g.toggle);
+      html += `</fieldset>`;
+    });
+    form.innerHTML = html;
+    FIELDS.forEach(f => {
+      const num = document.getElementById("f-" + f.id);
+      const rng = document.getElementById("r-" + f.id);
+      inputs[f.id] = { num, rng, f };
+      num.addEventListener("input", () => {
+        const v = parseFloat(String(num.value).replace(",", "."));
+        if (!isFinite(v)) return;
+        state[f.id] = clamp(f, v);
+        rng.value = state[f.id];
+        update();
+      });
+      num.addEventListener("blur", () => { num.value = fmtField(f, state[f.id]); });
+      rng.addEventListener("input", () => {
+        state[f.id] = parseFloat(rng.value);
+        num.value = fmtField(f, state[f.id]);
+        update();
+      });
+    });
+    SELECTS.forEach(f => {
+      const sel = document.getElementById("f-" + f.id);
+      sel.addEventListener("change", () => {
+        const v = selValue(f, sel.value);
+        if (v === undefined) return;
+        state[f.id] = v;
+        syncDisabled();
+        update();
+      });
+    });
+    TOGGLES.forEach(t => {
+      const tg = document.getElementById("f-" + t.id);
+      tg.addEventListener("change", () => { state[t.id] = tg.checked; syncDisabled(); update(); });
+    });
+  }
+  function clamp(f, v) {
+    const lo = f.min;
+    const hi = f.id === "duree" ? 40
+      : (f.id === "horizon" || f.id === "anneeRevente" || f.id === "anneeLocation") ? 60
+      : f.id === "fraisRevente" ? 50
+      : f.id === "dureeLocataire" ? 30
+      : (f.id === "gestion" || f.id === "gli") ? 50
+      : Infinity;
+    return Math.min(hi, Math.max(lo, v));
+  }
+  function fmtField(f, v) { return String(Math.round(v * 1000) / 1000); }
+  // Champs grisés (revente) ou masqués (location désactivée, frais propres au meublé)
+  function syncDisabled() {
+    ALL_ITEMS.forEach(f => {
+      const el = document.getElementById(f.type === "heading" ? "hd-" + f.key : "fld-" + f.id);
+      if (!el) return;
+      const depOff = f.dependsOn ? !state[f.dependsOn] : false;
+      el.hidden = (f.hideOff && depOff) || (f.showIf ? !f.showIf(state) : false);
+      if (!f.type && f.dependsOn && !f.hideOff) {
+        inputs[f.id].num.disabled = depOff;
+        inputs[f.id].rng.disabled = depOff;
+        el.classList.toggle("off", depOff);
+      }
+    });
+  }
+  function syncForm() {
+    FIELDS.forEach(f => {
+      inputs[f.id].num.value = fmtField(f, state[f.id]);
+      inputs[f.id].rng.value = state[f.id];
+    });
+    SELECTS.forEach(f => { document.getElementById("f-" + f.id).value = String(state[f.id]); });
+    TOGGLES.forEach(t => { document.getElementById("f-" + t.id).checked = !!state[t.id]; });
+    syncDisabled();
+  }
+  document.getElementById("reset").addEventListener("click", () => {
+    state = Object.assign({}, DEFAULTS); setCurrent(null); syncForm(); update();
+  });
+
+  // Paramètres conservés dans l'URL (#apport=300&prix=500…) pour pouvoir partager un scénario
+  function readHash() {
+    try {
+      const h = new URLSearchParams(location.hash.slice(1));
+      FIELDS.forEach(f => { if (h.has(f.id)) { const v = parseFloat(h.get(f.id)); if (isFinite(v)) state[f.id] = clamp(f, v); } });
+      SELECTS.forEach(f => { if (h.has(f.id)) { const v = selValue(f, h.get(f.id)); if (v !== undefined) state[f.id] = v; } });
+      TOGGLES.forEach(t => { if (h.has(t.id)) state[t.id] = h.get(t.id) !== "0"; });
+    } catch (e) {}
+  }
+  function writeHash() {
+    try {
+      const h = new URLSearchParams();
+      FIELDS.forEach(f => h.set(f.id, state[f.id]));
+      SELECTS.forEach(f => h.set(f.id, state[f.id]));
+      TOGGLES.forEach(t => h.set(t.id, state[t.id] ? "1" : "0"));
+      history.replaceState(null, "", "#" + h.toString());
+    } catch (e) {}
+  }
+
+  /* ======================= Rendu texte ======================= */
+  const $ = id => document.getElementById(id);
+  const sw = v => `<span class="sw" style="background:var(${v})"></span>`;
+  const ln = v => `<span class="ln" style="background:var(${v})"></span>`;
+
+  const locWhen = Lm => Lm === 0 ? "dès l'achat" : "au bout de " + duration(Lm);
+
+  function seuilPhrase(s, p) {
+    const inc = [];
+    if (s.fr > 0) inc.push("frais de revente");
+    if (s.loc.active) inc.push("impôt sur la plus-value");
+    const frais = inc.length ? `, ${inc.join(" et ")} compris` : "";
+    if (s.breakEven === null) return `Avec ces hypothèses, revendre ne fait mieux que louer à aucune date avant ${p.horizon} ans${frais}.`;
+    if (s.breakEven === 0) return `Revendre fait mieux que louer quelle que soit la date${frais}.`;
+    return `Seuil de rentabilité : ${duration(s.breakEven)} de détention${frais}.`;
+  }
+
+  function renderVerdict(s, p) {
+    const H = p.horizon, gap = s.last.WB - s.last.WR;
+    const label = $("hero-label"), hero = $("hero"), txt = $("verdict-text");
+    const ctx = [p.investir ? null : "sans placement de la différence mensuelle",
+      s.loc.active ? "bien mis en location " + locWhen(s.loc.Lm) : null].filter(Boolean);
+    const invest = ctx.length ? ` (${ctx.join(", ")})` : "";
+    if (s.sale) {
+      const S = s.sale;
+      label.textContent = `Revente au bout de ${duration(S.m)}${s.reventeRamenee ? " (ramenée à l'horizon)" : ""} : ${S.gap >= 0 ? "gain" : "perte"} par rapport à la location`;
+      hero.textContent = signedEur(S.gap);
+      const vente = `En revendant ${eur(S.V)}${S.fees > 0.5 ? ` (moins ${eur(S.fees)} de frais)` : ""}`;
+      const credit = S.crd > 0.5
+        ? ` et en remboursant par anticipation les ${eur(S.crd)} de capital restant dû, sans pénalité`
+        : `, le crédit étant déjà remboursé`;
+      const pvTxt = S.pvTax > 0.5 ? `, puis en payant ${eur(S.pvTax)} d'impôt sur la plus-value (le bien loué n'est plus votre résidence principale)` : "";
+      txt.innerHTML = `${vente}${credit}${pvTxt}, vous récupérez <strong>${eur(S.net)}</strong>. Votre patrimoine atteint alors <strong>${eur(S.WB)}</strong>, contre ${eur(S.WR)} en restant locataire${invest}. ${seuilPhrase(s, p)}`;
+      return;
+    }
+    label.textContent = "Seuil de rentabilité de l'achat";
+    if (s.breakEven === null) {
+      hero.textContent = `Non atteint en ${H} ans`;
+      txt.innerHTML = `Avec ces hypothèses${invest}, louer et placer son apport reste plus avantageux sur tout l'horizon. À ${H} ans, la location laisse <strong>${eur(-gap)}</strong> de plus que l'achat.`;
+    } else if (s.breakEven === 0) {
+      hero.textContent = "Immédiat";
+      txt.innerHTML = `L'achat est devant dès le départ et le reste${invest}. À ${H} ans, il laisse <strong>${eur(gap)}</strong> de plus que la location.`;
+    } else {
+      hero.textContent = duration(s.breakEven);
+      txt.innerHTML = `Si vous revendez avant, la location est plus rentable ; au-delà, l'achat l'emporte${invest}. À ${H} ans, l'achat laisse <strong>${eur(gap)}</strong> de plus que la location.`;
+    }
+  }
+
+  function renderTiles(s, p) {
+    const f = s.loan.first;
+    const mens = f.capital + f.interet + f.assurance + f.charges + f.travaux;
+    const gap = s.last.WB - s.last.WR;
+    const S = s.sale;
+    const coutTotal = s.loan.interets + s.loan.assurance;
+    const tiles = [
+      { label: "Montant emprunté", value: eur(s.K),
+        meta: s.surplus > 0 ? `apport supérieur au coût total : ${eur(s.surplus)} placés` : `prix + ${eur(s.F)} de frais − apport` },
+      { label: "Dépense mensuelle (achat)", value: eur(mens), meta: `contre ${eur(p.loyer)} de loyer` },
+      (S && s.K > 0 && S.m < s.n)
+        ? { label: "Coût du crédit jusqu'à la revente", value: eur(S.cum.interet + S.cum.assur), meta: `au lieu de ${eur(coutTotal)} sur ${p.duree} ans` }
+        : { label: "Coût total du crédit", value: eur(coutTotal), meta: `intérêts + assurance sur ${p.duree} ans` },
+      S
+        ? { label: "Récupéré à la revente", value: eur(S.net), meta: S.crd > 0.5 ? "après remboursement anticipé du crédit" : "crédit déjà remboursé" }
+        : { label: `Écart de patrimoine à ${p.horizon} ans`, value: signedEur(gap), meta: gap >= 0 ? "en faveur de l'achat" : "en faveur de la location" }
+    ];
+    $("tiles").innerHTML = tiles.map(t => `<div class="tile"><div class="label">${t.label}</div><div class="value">${t.value}</div><div class="meta">${t.meta}</div></div>`).join("");
+  }
+
+  function renderMensualites(s, p) {
+    const f = s.loan.first;
+    const credit = s.M, trav = f.travaux, total = credit + s.insM + p.charges + trav;
+    const travTerm = trav > 0.005 ? `<span class="op">+</span><span>Travaux et entretien <b>${eur(trav)}</b></span>` : "";
+    $("equation").innerHTML = s.K > 0
+      ? `<span>Crédit <b>${eur(credit)}</b></span><span class="op">+</span><span>Assurance <b>${eur(s.insM)}</b></span><span class="op">+</span><span>Charges et taxe foncière <b>${eur(p.charges)}</b></span>${travTerm}<span class="op">=</span><span class="total"><b>${eur(total)}</b> / mois</span>`
+      : `<span>Aucun emprunt nécessaire.</span><span>Charges et taxe foncière <b>${eur(p.charges)}</b></span>${travTerm}<span class="op">=</span><span class="total"><b>${eur(p.charges + trav)}</b> / mois</span>`;
+    $("mens-sub").textContent = s.K > 0
+      ? `Mensualité constante pendant ${p.duree} ans, plus les charges et une moyenne mensuelle des travaux. Ci-dessous, la répartition du 1er mois : la part de capital augmente ensuite chaque mois, celle des intérêts diminue.`
+      : "Le bien est payé comptant : seuls les charges et les travaux restent.";
+
+    const parts = [
+      { key: "capital", name: "Capital remboursé", v: f.capital, c: "--c-capital" },
+      { key: "cout", name: "Intérêts et assurance", v: f.interet + f.assurance, c: "--c-cout" },
+      { key: "charges", name: trav > 0.005 ? "Charges, taxe foncière et travaux" : "Charges et taxe foncière", v: f.charges + trav, c: "--c-charges" }
+    ].filter(x => x.v > 0.005);
+    const sum = parts.reduce((a, b) => a + b.v, 0) || 1;
+    const bar = $("segbar");
+    bar.innerHTML = parts.map(x => `<div class="part" tabindex="0" style="flex:${x.v / sum} 1 0;background:var(${x.c})" title="${x.name} : ${eur(x.v)} (${Math.round(x.v / sum * 100)} %)" aria-label="${x.name} : ${eur(x.v)}, ${Math.round(x.v / sum * 100)} %"><span>${Math.round(x.v / sum * 100)}&nbsp;%</span></div>`).join("");
+    bar.setAttribute("aria-label", "Répartition du premier mois : " + parts.map(x => `${x.name} ${eur(x.v)}`).join(", "));
+    requestAnimationFrame(() => bar.querySelectorAll(".part").forEach(el => {
+      const span = el.firstElementChild; if (span && span.offsetWidth + 14 > el.clientWidth) span.style.visibility = "hidden";
+    }));
+    $("segbar-legend").innerHTML = parts.map(x => `<span class="item">${sw(x.c)}${x.name}&nbsp;<span class="val">${eur(x.v)}</span></span>`).join("");
+
+    const L = s.loan, totLoan = s.K + L.interets + L.assurance + L.charges + L.travaux;
+    const lines = [];
+    lines.push(`<thead><tr><th>Poste</th><th>1er mois</th><th>Cumul sur ${p.duree} ans</th></tr></thead><tbody>`);
+    if (s.K > 0) {
+      lines.push(`<tr><td><span class="rowname">${sw("--c-capital")}Capital remboursé</span></td><td>${eur(f.capital)}</td><td>${eur(s.K)}</td></tr>`);
+      lines.push(`<tr><td><span class="rowname">${sw("--c-cout")}Intérêts et assurance</span></td><td>${eur(f.interet + f.assurance)}</td><td>${eur(L.interets + L.assurance)}</td></tr>`);
+      lines.push(`<tr class="sub"><td>dont intérêts</td><td>${eur(f.interet)}</td><td>${eur(L.interets)}</td></tr>`);
+      lines.push(`<tr class="sub"><td>dont assurance</td><td>${eur(f.assurance)}</td><td>${eur(L.assurance)}</td></tr>`);
+    }
+    if (trav > 0.005) {
+      lines.push(`<tr><td><span class="rowname">${sw("--c-charges")}Charges, taxe foncière et travaux</span></td><td>${eur(f.charges + trav)}</td><td>${eur(L.charges + L.travaux)}</td></tr>`);
+      lines.push(`<tr class="sub"><td>dont charges et taxe foncière</td><td>${eur(f.charges)}</td><td>${eur(L.charges)}</td></tr>`);
+      lines.push(`<tr class="sub"><td>dont travaux et entretien (moyenne)</td><td>${eur(trav)}</td><td>${eur(L.travaux)}</td></tr>`);
+    } else {
+      lines.push(`<tr><td><span class="rowname">${sw("--c-charges")}Charges et taxe foncière</span></td><td>${eur(f.charges)}</td><td>${eur(L.charges)}</td></tr>`);
+    }
+    lines.push(`<tr class="total"><td>Total achat</td><td>${eur(f.capital + f.interet + f.assurance + f.charges + trav)}</td><td>${eur(totLoan)}</td></tr>`);
+    lines.push(`<tr class="ref"><td><span class="rowname">${ln("--c-location")}Loyer en location</span></td><td>${eur(p.loyer)}</td><td>${eur(L.loyer)}</td></tr>`);
+    lines.push(`</tbody>`);
+    $("breakdown").innerHTML = lines.join("");
+
+    const d = (f.capital + f.interet + f.assurance + f.charges + trav) - p.loyer;
+    let note = "";
+    if (s.K > 0) {
+      note += d > 0
+        ? `L'achat coûte ${eur(d)} de plus par mois que la location au départ. `
+        : `L'achat coûte ${eur(-d)} de moins par mois que la location au départ. `;
+      if (p.investir) note += d > 0 ? `Dans la comparaison, le locataire place cette différence. ` : `Dans la comparaison, l'acheteur place cette différence. `;
+      const S = s.sale;
+      if (S && S.m < s.n) {
+        note += `Avec la revente au bout de ${duration(S.m)}, le crédit est soldé par anticipation : ${eur(S.crd)} de capital restant dû remboursés sans pénalité, au lieu de continuer les mensualités jusqu'à ${p.duree} ans.`;
+      } else if (p.duree < p.horizon && !s.loc.active) {
+        const y = p.duree;
+        const f2 = Math.pow(1 + p.indexation / 100, y);
+        note += `Après le prêt (à partir de l'année ${y + 1}), il ne reste que les charges${trav > 0.005 ? " et les travaux" : ""} : ${eur((p.charges + trav) * f2)} par mois, contre ${eur(p.loyer * f2)} de loyer.`;
+      }
+    }
+    if (s.loc.active) note += ` Le bien est mis en location ${locWhen(s.loc.Lm)} : loyers, frais et impôts sont détaillés dans la carte « Mise en location ».`;
+    $("mens-note").textContent = note.trim();
+  }
+
+  function renderLocation(s, p) {
+    const card = $("loc-card");
+    const L = s.loc;
+    card.hidden = !L.enabled;
+    if (!L.enabled) return;
+    const body = $("loc-body");
+    if (!L.active) {
+      $("loc-title").textContent = "Mise en location";
+      $("loc-sub").textContent = (s.sale && s.sale.m <= L.Lm)
+        ? "La revente a lieu avant la date de mise en location : la location n'est pas simulée."
+        : `La mise en location (${locWhen(L.Lm)}) tombe après l'horizon d'analyse de ${p.horizon} ans : elle n'est pas simulée.`;
+      body.hidden = true;
+      return;
+    }
+    body.hidden = false;
+    const I = L.info, f0 = I.f0, V0 = I.V0;
+    const an = Math.floor((I.m0 - 1) / 12) + 1;
+    // Année type, aux prix de la première année de location (frais ponctuels lissés)
+    const brut = p.loyerPercu * 12 * f0;
+    const vac = brut * Math.min(1, L.vacM / L.cycle);
+    const enc = brut - vac;
+    const gestion = enc * p.gestion / 100, gli = enc * p.gli / 100;
+    const pno = p.pno * f0, entretien = p.entretien * f0;
+    const reloc = p.fraisRelocation * f0 * 12 / L.cycle;
+    const fraisMeuble = L.meuble ? p.fraisMeuble * f0 : 0;
+    const charges = p.charges * 12 * f0;
+    const travaux = (p.travaux || 0) * f0;
+    const frais = gestion + gli + pno + entretien + reloc + fraisMeuble;
+    const netFrais = enc - frais - charges - travaux;
+    const credit = I.first.capital + I.first.interet + I.first.assur;
+    const deduc = I.first.interet + I.first.assur + charges + travaux + frais;
+    let regime = p.regime, base = 0;
+    if (regime === "nu_micro" && enc > PLAFOND_MICRO_FONCIER) regime = "nu_reel";
+    if (regime === "meuble_micro" && enc > PLAFOND_MICRO_BIC) regime = "meuble_reel";
+    if (regime === "nu_micro") base = enc * 0.7;
+    else if (regime === "meuble_micro") base = enc * 0.5;
+    else if (regime === "nu_reel") base = Math.max(0, enc - deduc);
+    else if (regime === "meuble_reel") base = Math.max(0, enc - deduc - L.amortBatiAn - L.amortMeubleAn);
+    const tauxImpot = p.tmi / 100 + (L.meuble ? PS_MEUBLE : PS_FONCIER);
+    const impot = regime === "aucun" ? 0 : base * tauxImpot;
+    const netImpot = netFrais - impot;
+    const treso = netImpot - credit;
+
+    $("loc-title").textContent = `Mise en location ${locWhen(L.Lm)}`;
+    $("loc-sub").textContent = `Une année type de location, aux prix de l'année ${an}. Les frais ponctuels (vacance, frais d'agence) sont lissés. En parallèle, vous payez votre propre loyer : ${eur(p.loyer * f0)} par mois.`;
+    const pctTxt = v => nf1.format(v * 100) + "\u00a0%";
+    $("loc-tiles").innerHTML = [
+      { label: "Rendement brut", value: pctTxt(brut / V0), meta: `loyers / valeur du bien (${kEur(V0)})` },
+      { label: "Rendement net d'impôt", value: pctTxt(netImpot / V0), meta: "après frais, charges et impôt" },
+      { label: "Trésorerie", value: signedEur(treso / 12) + "\u00a0/ mois", meta: credit > 0.5 ? "après crédit, frais et impôt" : "après frais et impôt" }
+    ].map(t => `<div class="tile"><div class="label">${t.label}</div><div class="value">${t.value}</div><div class="meta">${t.meta}</div></div>`).join("");
+
+    const regimeLabel = { nu_reel: "location nue au réel", nu_micro: "micro-foncier", meuble_micro: "micro-BIC", meuble_reel: "LMNP au réel", aucun: "sans impôt" }[regime];
+    const row = (label, v, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${label}</td><td>${cls === "total" ? eur(v) : signedEur(v)}</td><td>${cls === "total" ? eur(v / 12) : signedEur(v / 12)}</td></tr>`;
+    const rows = [`<thead><tr><th>Poste</th><th>Par an</th><th>Par mois</th></tr></thead><tbody>`];
+    rows.push(row("Loyers (12 mois)", brut));
+    rows.push(row(`Vacance <span class="muted-inline">(${nf0.format(p.vacance)} sem. tous les ${nf1.format(p.dureeLocataire)} ans)</span>`, -vac));
+    rows.push(row("Loyers encaissés", enc, "total"));
+    if (gestion > 0.5) rows.push(row(`Gestion par une agence <span class="muted-inline">(${nf1.format(p.gestion)} %)</span>`, -gestion));
+    if (gli > 0.5) rows.push(row(`Assurance loyers impayés <span class="muted-inline">(${nf1.format(p.gli)} %)</span>`, -gli));
+    if (pno > 0.5) rows.push(row("Assurance propriétaire non occupant", -pno));
+    if (entretien > 0.5) rows.push(row("Entretien en plus (location)", -entretien));
+    if (reloc > 0.5) rows.push(row(`Frais d'agence <span class="muted-inline">(${eur(p.fraisRelocation * f0)} par locataire, lissés)</span>`, -reloc));
+    if (fraisMeuble > 0.5) rows.push(row("Comptabilité et CFE", -fraisMeuble));
+    rows.push(row("Charges et taxe foncière", -charges));
+    if (travaux > 0.5) rows.push(row("Travaux et entretien du propriétaire", -travaux));
+    rows.push(row("Revenu net de frais", netFrais, "total"));
+    rows.push(row(`Impôt et prélèvements sociaux <span class="muted-inline">(${regimeLabel}, ${nf1.format(tauxImpot * 100)} % de la base imposable)</span>`, -impot));
+    rows.push(row("Revenu net d'impôt", netImpot, "total"));
+    if (credit > 0.5) {
+      rows.push(row("Remboursement du crédit et assurance", -credit));
+      rows.push(row("Trésorerie", treso, "total"));
+    }
+    rows.push(`</tbody>`);
+    $("loc-table").innerHTML = rows.join("");
+
+    const notes = [];
+    if (L.microRefuse || regime !== p.regime) notes.push(p.regime === "nu_micro"
+      ? "Avec plus de 15 000 € de loyers par an, le micro-foncier n'est pas possible : le régime réel s'applique."
+      : "Au-delà de 83 600 € de recettes par an, le micro-BIC n'est pas possible : le régime réel s'applique.");
+    if (p.regime === "meuble_reel") notes.push(`Amortissements déductibles : ${eur(L.amortBatiAn)} par an pour le bien (85 % de sa valeur sur 30 ans)${L.amortMeubleAn > 0 ? ` et ${eur(L.amortMeubleAn)} pour le mobilier (sur 7 ans)` : ""}. Ils effacent l'essentiel de l'impôt, mais seront ajoutés à la plus-value en cas de revente.`);
+    if (L.meuble && p.ameublement > 0) notes.push(`Ameublement : ${eur(p.ameublement * f0)} à payer à la mise en location.`);
+    const totImpot = L.taxYears.reduce((a, t) => a + t.impot, 0);
+    notes.push(`Sur toute la période simulée, l'impôt sur les loyers atteint ${eur(totImpot)}. En cas de revente, la plus-value devient imposable : le bien n'est plus votre résidence principale.`);
+    $("loc-note").textContent = notes.join(" ");
+  }
+
+  function renderBilan(s, p) {
+    const card = $("bilan-card");
+    const S = s.sale;
+    card.hidden = !S;
+    if (!S) return;
+    $("bilan-title").textContent = `Bilan de la revente au bout de ${duration(S.m)}`;
+    const rows = [];
+    rows.push(`<thead><tr><th>Achat</th><th>Montant</th></tr></thead><tbody>`);
+    rows.push(`<tr><td>Prix de vente <span class="muted-inline">(acheté ${eur(s.P)})</span></td><td>${eur(S.V)}</td></tr>`);
+    if (S.fees > 0.5) rows.push(`<tr><td>Frais de revente (${nf2.format(p.fraisRevente)} %)</td><td>${signedEur(-S.fees)}</td></tr>`);
+    if (s.K > 0) rows.push(`<tr><td>${S.crd > 0.5 ? "Remboursement anticipé du capital restant dû, sans pénalité" : "Capital restant dû (crédit déjà remboursé)"}</td><td>${signedEur(-S.crd)}</td></tr>`);
+    if (S.loue) {
+      const pv = S.pv;
+      const det = pv && pv.pv > 0.5
+        ? `plus-value de ${eur(pv.pv)}, ${pv.n} ans de détention`
+        : "pas de plus-value imposable";
+      rows.push(`<tr><td>Impôt sur la plus-value <span class="muted-inline">(bien loué : ${det})</span></td><td>${signedEur(-S.pvTax)}</td></tr>`);
+    }
+    rows.push(`<tr class="total"><td>Récupéré à la vente</td><td>${eur(S.net)}</td></tr>`);
+    if (S.epargne > 0.5) {
+      rows.push(`<tr><td>Épargne placée pendant la détention</td><td>${signedEur(S.epargne)}</td></tr>`);
+      rows.push(`<tr class="total"><td>Patrimoine achat</td><td>${eur(S.WB)}</td></tr>`);
+    }
+    rows.push(`<tr class="ref"><td>Patrimoine location au même moment <span class="muted-inline">(apport et écarts placés)</span></td><td>${eur(S.WR)}</td></tr>`);
+    rows.push(`<tr class="total"><td>${S.gap >= 0 ? "Gain de l'achat" : "Perte de l'achat"}</td><td>${signedEur(S.gap)}</td></tr>`);
+    rows.push(`</tbody>`);
+    $("bilan").innerHTML = rows.join("");
+
+    const c = S.cum;
+    let note = `Pendant ces ${duration(S.m)}, vous avez versé ${eur(c.capital + c.interet + c.assur + c.charges + c.travaux)} (crédit, assurance, charges${c.travaux > 0.5 ? " et travaux" : ""})`;
+    note += s.K > 0 ? `, dont ${eur(c.interet + c.assur)} d'intérêts et d'assurance` : "";
+    note += `, contre ${eur(c.loyer)} de loyers en location. `;
+    if (c.recettes > 0.5) {
+      note += `Pendant la location, vous avez encaissé ${eur(c.recettes)} de loyers, payé ${eur(c.fraisLoc)} de frais et ${eur(c.impot)} d'impôts sur ces loyers, et ${eur(c.loyerPerso)} de loyer pour vous loger. `;
+    }
+    if (S.m < s.Hm) {
+      const L = s.last, g = L.WB - L.WR;
+      note += `Après la revente, vous redevenez locataire : les deux ménages paient le même loyer et l'écart évolue au rythme du placement (${signedEur(g)} à ${p.horizon} ans).`;
+    }
+    $("bilan-note").textContent = note;
+  }
+
+  function renderYearsTable(s, p) {
+    const rows = [];
+    const showSell = s.fr > 0;
+    rows.push(`<thead><tr><th>Année</th><th>Valeur du bien</th><th>Capital restant dû</th><th>Épargne de l'acheteur</th><th>Patrimoine achat</th><th>Patrimoine location</th><th>Écart (achat − location)</th>${showSell ? "<th>Gain si revente à cette date</th>" : ""}</tr></thead><tbody>`);
+    const saleYear = s.sale ? Math.ceil(s.sale.m / 12) : null;
+    for (let y = 0; y <= p.horizon; y++) {
+      const r = s.months[y * 12];
+      if (!r) break;
+      const isMark = (s.breakEven !== null && s.breakEven > 0 && Math.ceil(s.breakEven / 12) === y) || saleYear === y;
+      const sg = y > 0 ? s.sellGaps[y - 1] : null;
+      const valeur = r.owned ? eur(r.V) : `<span class="muted-inline">${y === saleYear ? "vendu " + eur(s.sale.V) : "vendu"}</span>`;
+      const crd = r.owned ? eur(r.crd) : `<span class="muted-inline">soldé</span>`;
+      const anCell = y === 0 ? "Départ" : y + (r.rented ? ` <span class="muted-inline">loué</span>` : "");
+      rows.push(`<tr${isMark ? ' class="mark"' : ""}><td>${anCell}</td><td>${valeur}</td><td>${crd}</td><td>${eur(r.portB)}</td><td>${eur(r.WB)}</td><td>${eur(r.WR)}</td><td>${signedEur(r.WB - r.WR)}</td>${showSell ? `<td>${sg ? signedEur(sg.gap) : "–"}</td>` : ""}</tr>`);
+    }
+    rows.push(`</tbody>`);
+    $("years").innerHTML = rows.join("");
+  }
+
+  function renderMethod(s, p) {
+    $("method").innerHTML = `
+      <ul>
+        <li><strong>Montant emprunté</strong> = prix + frais de notaire − apport. L'apport sert d'abord à payer les frais de notaire. Prêt amortissable à mensualités constantes, au taux nominal annuel divisé par 12. L'assurance est calculée sur le capital emprunté et reste fixe.</li>
+        <li><strong>Même apport au départ</strong> : le locataire place tout son apport au taux de placement. L'acheteur l'utilise d'abord pour les frais de notaire (perdus), puis pour payer une partie du bien ; s'il en reste, il le place.</li>
+        <li><strong>Même budget chaque mois</strong>${p.investir ? "" : " (option désactivée)"} : on compare la dépense de l'acheteur (mensualité, assurance, charges, taxe foncière, travaux) au loyer du locataire. Celui qui dépense le moins place la différence au même taux. Pendant le prêt, c'est en général le locataire ; une fois le prêt remboursé, c'est l'acheteur. Les deux ménages sortent donc exactement la même somme chaque mois. La part de capital de la mensualité n'est pas perdue : elle réduit la dette et se retrouve dans le patrimoine de l'acheteur. Sans cette option, les écarts sont considérés comme dépensés et la comparaison n'est plus à budget égal.</li>
+        <li><strong>Placements</strong> : intérêts composés chaque mois au taux annuel indiqué, supposé net d'impôts et de frais. Un rendement brut surestimerait le scénario location, car la plus-value de la résidence principale, elle, n'est pas imposée.</li>
+        <li><strong>Patrimoine de l'acheteur</strong> = valeur du bien (revalorisée chaque mois au taux de croissance de l'immobilier) − capital restant dû + écarts placés (+ apport non utilisé, + produit de la revente s'il y en a une).</li>
+        <li><strong>Patrimoine du locataire</strong> = apport placé + écarts placés, intérêts compris.</li>
+        <li><strong>Dépenses identiques dans les deux cas</strong>, donc ignorées : énergie, eau, assurance habitation. Le loyer est saisi charges comprises.</li>
+        <li><strong>Travaux et entretien</strong> : montant annuel moyen payé par le propriétaire tant qu'il détient le bien, lissé chaque mois. Il couvre les réparations, le rafraîchissement du logement et la part des gros travaux de copropriété (ravalement, toiture), qui ne sont pas dans les charges courantes. Le locataire n'en paie pas. Quand le bien est loué au réel, ces dépenses sont déduites des loyers imposables.</li>
+        <li><strong>Loyers, charges et travaux</strong> augmentent chaque année du taux indiqué dans les hypothèses complémentaires.</li>
+        <li><strong>Revente</strong>${p.revente ? "" : " (option désactivée)"} : le bien est vendu à sa valeur de marché à la date choisie, moins les frais de revente. Le capital restant dû est remboursé par anticipation sans pénalité (pas d'indemnités de remboursement anticipé). Le montant récupéré est placé au taux de placement. Ensuite, l'ancien propriétaire paie le même loyer que le locataire : les dépenses des deux ménages sont identiques et l'écart évolue au rythme du placement.</li>
+        <li><strong>Mise en location</strong>${p.location ? "" : " (option désactivée)"} : à la date choisie, vous déménagez et louez le bien. Vous payez alors vous-même le loyer de référence, comme le ménage locataire. Le bien rapporte le loyer perçu (indexé comme les autres loyers), diminué de la vacance : à chaque changement de locataire, quelques semaines sans loyer et des frais d'agence. Gestion et assurance loyers impayés sont calculées sur les loyers encaissés ; PNO, entretien, comptabilité et CFE (meublé) sont annuels et indexés. Charges, taxe foncière et crédit restent à votre charge.</li>
+        <li><strong>Impôt sur les loyers</strong> : calculé chaque année au taux marginal choisi, plus les prélèvements sociaux (17,2 % en location nue, 18,6 % en meublé). Micro-foncier : 30 % d'abattement, seulement jusqu'à 15 000 € de loyers par an (au-delà, le réel s'applique). Micro-BIC : 50 % d'abattement jusqu'à 83 600 €. Réel : loyers moins intérêts, assurance emprunteur, charges, taxe foncière et frais ; un déficit est reporté sur les loyers des années suivantes (simplification : pas d'imputation sur le revenu global). LMNP au réel : en plus, amortissement de 85 % de la valeur du bien à la mise en location sur 30 ans et du mobilier sur 7 ans ; l'amortissement ne peut pas créer de déficit, l'excédent est reporté.</li>
+        <li><strong>Plus-value</strong> : un bien loué au moment de la vente n'est plus la résidence principale. La plus-value (prix de vente moins frais de revente, moins prix d'achat majoré des frais d'acquisition réels ou de 7,5 %, et de 15 % de travaux forfaitaires après 5 ans) est imposée à 19 % plus 17,2 % de prélèvements sociaux, avec les abattements pour durée de détention (exonération d'impôt sur le revenu après 22 ans, de prélèvements sociaux après 30 ans) et la surtaxe au-delà de 50 000 €. En LMNP, les amortissements déduits sont réintégrés dans la plus-value (règle en vigueur depuis 2025).</li>
+        <li><strong>Gain selon la date de revente</strong> : pour chaque année, patrimoine de l'acheteur s'il revendait à cette date (frais et impôt sur la plus-value déduits, crédit soldé sans pénalité) moins celui du locataire.</li>
+        <li><strong>Seuil de rentabilité</strong> : durée de détention à partir de laquelle revendre fait mieux que louer, et le reste jusqu'à l'horizon. Les frais de revente et l'impôt sur la plus-value sont pris en compte.</li>
+        <li><strong>Non pris en compte</strong> : frais de garantie et de dossier (vous pouvez les ajouter au pourcentage de frais de notaire), fiscalité des placements (le taux est supposé net), inflation générale (montants en euros courants). La plus-value sur une résidence principale est exonérée d'impôt en France.</li>
+      </ul>`;
+  }
+
+  /* ======================= Graphiques (SVG) ======================= */
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, attrs) {
+    const t = el("text", Object.assign({ x, y }, attrs || {}), parent);
+    t.textContent = s;
+    return t;
+  }
+  function niceTicks(min, max, count) {
+    if (max === min) max = min + 1;
+    const raw = (max - min) / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const nrm = raw / mag;
+    const step = (nrm <= 1 ? 1 : nrm <= 2 ? 2 : nrm <= 2.5 ? 2.5 : nrm <= 5 ? 5 : 10) * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+    return { lo, hi, ticks };
+  }
+  function pickStep(px, minPx) {
+    for (const s of [1, 2, 5, 10, 20]) if (s * px >= minPx) return s;
+    return 20;
+  }
+  function roundBottomRect(x, yTop, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h));
+    const yb = yTop + h;
+    return `M${x},${yTop}V${yb - r}Q${x},${yb} ${x + r},${yb}H${x + w - r}Q${x + w},${yb} ${x + w},${yb - r}V${yTop}Z`;
+  }
+  function vMark(svg, x, y1, y2) {
+    el("line", { x1: x, x2: x, y1, y2, stroke: "var(--axis)", "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+  }
+  // Étiquettes de repères en haut du graphique, sur deux rangées si elles se chevauchent
+  function markLabels(svg, marks, top, xmin, xmax) {
+    marks.sort((a, b) => a.x - b.x);
+    let lastRight = -Infinity, row = 0;
+    marks.forEach(mk => {
+      const approxW = mk.label.length * 6.2;
+      let anchor = "middle", lx = mk.x;
+      if (mk.x - approxW / 2 < xmin) { anchor = "start"; lx = mk.x - 2; }
+      if (mk.x + approxW / 2 > xmax) { anchor = "end"; lx = mk.x + 2; }
+      const left = anchor === "start" ? lx : anchor === "end" ? lx - approxW : lx - approxW / 2;
+      row = left < lastRight + 8 ? row + 1 : 0;
+      lastRight = left + approxW;
+      txt(svg, lx, top - row * 15, mk.label, { "text-anchor": anchor, "font-size": 11.5, fill: mk.strong ? "var(--ink)" : "var(--muted)", "font-weight": mk.strong ? 600 : 400 });
+    });
+  }
+  function roundTopRect(x, yTop, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h));
+    const yb = yTop + h;
+    return `M${x},${yb}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + w - r}Q${x + w},${yTop} ${x + w},${yTop + r}V${yb}Z`;
+  }
+  function placeTip(host, tip, x, y) {
+    const W = host.clientWidth;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = x + 16;
+    if (left + tw > W) left = x - tw - 16;
+    if (left < 0) left = Math.max(0, Math.min(W - tw, x - tw / 2));
+    let top = Math.max(0, y - th / 2);
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+  function attachNav(host, count, onIndex, onLeave, onEnter) {
+    let idx = null;
+    host.onkeydown = e => {
+      if ((e.key === "Enter" || e.key === " ") && onEnter && idx !== null) { e.preventDefault(); onEnter(idx); return; }
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") return;
+      e.preventDefault();
+      if (idx === null) idx = e.key === "ArrowLeft" || e.key === "End" ? count - 1 : 0;
+      else if (e.key === "ArrowRight") idx = Math.min(count - 1, idx + 1);
+      else if (e.key === "ArrowLeft") idx = Math.max(0, idx - 1);
+      else if (e.key === "Home") idx = 0;
+      else idx = count - 1;
+      onIndex(idx);
+    };
+    host.onblur = () => { idx = null; onLeave(); };
+    return i => { idx = i; };
+  }
+
+  // ---- Graphique 1 : effort mensuel par année (barres empilées + ligne loyer)
+  function drawEffort(s, p) {
+    const host = $("chart-effort");
+    host.innerHTML = "";
+    const W = host.clientWidth;
+    if (!W) return;
+    const H = W < 560 ? 250 : 300;
+    const showSale = s.sale && s.sale.m < s.Hm;
+    const showLoc = s.loc.active && s.loc.Lm > 0 && s.loc.Lm < s.Hm;
+    const m = { l: 62, r: 14, t: (showSale || showLoc) ? 28 : 12, b: 30 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const ys = s.years;
+    const anyRent = ys.some(Y => Y.rented > 0);
+    const maxV = Math.max(1, ...ys.map(y => Math.max(y.stack, y.loyer, y.net)));
+    const minV = anyRent ? Math.min(0, ...ys.map(y => Math.min(-y.recettes, y.net))) : 0;
+    const t = niceTicks(minV * 1.04, maxV * 1.04, 6);
+    const yS = v => m.t + ph - (v - t.lo) / (t.hi - t.lo) * ph;
+    const band = pw / ys.length;
+    const bw = Math.min(24, Math.max(2, band * 0.62));
+    const cx = i => m.l + i * band + band / 2;
+
+    const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Effort mensuel moyen par année, achat comparé au loyer" }, host);
+    const gGrid = el("g", {}, svg);
+    t.ticks.forEach(v => {
+      const y = yS(v);
+      el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: Math.abs(v) < 1e-9 ? "var(--axis)" : "var(--grid)", "stroke-width": 1, "shape-rendering": "crispEdges" }, gGrid);
+      txt(gGrid, m.l - 8, y + 4, v < 0 ? "−" + eur(-v) : eur(v), { "text-anchor": "end", "font-size": 11, fill: "var(--muted)", style: "font-variant-numeric:tabular-nums" });
+    });
+    const hl = el("rect", { x: 0, y: m.t, width: band, height: ph, fill: "var(--wash)", rx: 4, opacity: 0 }, svg);
+
+    // x labels
+    const stp = pickStep(band, 26);
+    ys.forEach((_, i) => {
+      const yr = i + 1;
+      if (stp === 1 || yr % stp === 0) txt(svg, cx(i), H - m.b + 18, String(yr), { "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" });
+    });
+    txt(svg, W - m.r, H - 2, "année", { "text-anchor": "end", "font-size": 11, fill: "var(--muted)" });
+
+    // bars
+    const gBars = el("g", {}, svg);
+    // Ordre d'empilement fixe (frais de location en bas, loin de la ligne du loyer) ; loyers perçus sous l'axe
+    const segs = [["fraisImpot", "--c-fraisloc"], ["capital", "--c-capital"], ["cout", "--c-cout"], ["chargesTrav", "--c-charges"]];
+    const y0 = yS(0);
+    ys.forEach((Y, i) => {
+      const x = cx(i) - bw / 2;
+      if (Y.recettes > 0) {
+        const h = yS(-Y.recettes) - y0 - 2;
+        if (h > 0.4) el("path", { d: roundBottomRect(x, y0 + 2, bw, h, 4), fill: "var(--c-recettes)" }, gBars);
+      }
+      const vals = segs.map(([k, c]) => ({ v: Y[k], c })).filter(o => o.v > 0);
+      let cum = 0;
+      vals.forEach((o, j) => {
+        const yTop = yS(cum + o.v);
+        let yBot = yS(cum);
+        if (j > 0) yBot -= 2; // espace de 2 px entre segments
+        cum += o.v;
+        const h = yBot - yTop;
+        if (h <= 0.4) return;
+        if (j === vals.length - 1) el("path", { d: roundTopRect(x, yTop, bw, h, 4), fill: `var(${o.c})` }, gBars);
+        else el("rect", { x, y: yTop, width: bw, height: h, fill: `var(${o.c})` }, gBars);
+      });
+    });
+
+    // effort net des années louées (votre propre loyer compris, loyers perçus déduits)
+    ys.forEach((Y, i) => {
+      if (!(Y.rented > 0)) return;
+      const yy = yS(Y.net), x1 = cx(i) - bw / 2 - 3, x2 = cx(i) + bw / 2 + 3;
+      el("line", { x1, x2, y1: yy, y2: yy, stroke: "var(--surface)", "stroke-width": 5, "stroke-linecap": "round" }, gBars);
+      el("line", { x1, x2, y1: yy, y2: yy, stroke: "var(--ink)", "stroke-width": 2, "stroke-linecap": "round" }, gBars);
+    });
+
+    const evMarks = [];
+    if (showLoc) evMarks.push({ x: m.l + s.loc.Lm / 12 * band, label: "Location", strong: true });
+    if (showSale) evMarks.push({ x: m.l + s.sale.m / 12 * band, label: "Revente", strong: true });
+    evMarks.forEach(mk => vMark(svg, mk.x, m.t - 4, m.t + ph));
+    markLabels(svg, evMarks, m.t - 10, m.l, W - m.r);
+
+    // ligne loyer
+    const pts = ys.map((Y, i) => [cx(i), yS(Y.loyer)]);
+    el("path", { d: "M" + pts.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join("L"), fill: "none", stroke: "var(--c-location)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    const lp = pts[pts.length - 1];
+    el("circle", { cx: lp[0], cy: lp[1], r: 4, fill: "var(--c-location)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+    const hdot = el("circle", { r: 4.5, fill: "var(--c-location)", stroke: "var(--surface)", "stroke-width": 2, opacity: 0 }, svg);
+
+    // survol
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    host.appendChild(tip);
+    const show = i => {
+      const Y = ys[i];
+      hl.setAttribute("x", m.l + i * band + 1); hl.setAttribute("width", Math.max(1, band - 2)); hl.setAttribute("opacity", 1);
+      hdot.setAttribute("cx", cx(i)); hdot.setAttribute("cy", yS(Y.loyer)); hdot.setAttribute("opacity", 1);
+      const diff = Y.net - Y.loyer;
+      if (Y.rented > 0) {
+        tip.innerHTML = `<div class="t-head">Année ${i + 1} · bien loué · moyenne par mois</div>
+          <div class="t-row"><span class="k">${sw("--c-capital")}Capital remboursé</span><span class="v">${eur(Y.capital)}</span></div>
+          <div class="t-row"><span class="k">${sw("--c-cout")}Intérêts et assurance</span><span class="v">${eur(Y.cout)}</span></div>
+          <div class="t-row"><span class="k">${sw("--c-charges")}Charges, taxe foncière et travaux</span><span class="v">${eur(Y.chargesTrav)}</span></div>
+          ${Y.travaux > 0.5 ? `<div class="t-detail">charges ${eur(Y.charges)} · travaux ${eur(Y.travaux)}</div>` : ""}
+          <div class="t-row"><span class="k">${sw("--c-fraisloc")}Frais et impôt de la location</span><span class="v">${eur(Y.fraisImpot)}</span></div>
+          <div class="t-detail">frais ${eur(Y.fraisLoc)} · impôt ${eur(Y.impot)}</div>
+          <div class="t-row"><span class="k">Votre propre loyer</span><span class="v">${eur(Y.loyerPerso)}</span></div>
+          <div class="t-row"><span class="k">${sw("--c-recettes")}Loyers perçus</span><span class="v">${signedEur(-Y.recettes)}</span></div>
+          <div class="t-row strong"><span class="k">Effort net</span><span class="v">${signedEur(Y.net)}</span></div>
+          <div class="t-sep"></div>
+          <div class="t-row"><span class="k">${ln("--c-location")}Loyer (scénario location)</span><span class="v">${eur(Y.loyer)}</span></div>
+          <div class="t-row"><span class="k">Écart achat − location</span><span class="v">${signedEur(diff)}</span></div>`;
+        tip.classList.add("on");
+        placeTip(host, tip, cx(i), m.t + ph / 2);
+        return;
+      }
+      if (Y.held === 0) {
+        tip.innerHTML = `<div class="t-head">Année ${i + 1} · après la revente</div>
+          <div class="t-row"><span class="k">${ln("--c-location")}Loyer, dans les deux cas</span><span class="v">${eur(Y.loyer)}</span></div>
+          <div class="t-detail" style="padding-left:0">Bien revendu : vous êtes locataire, comme dans l'autre scénario.</div>`;
+        tip.classList.add("on");
+        placeTip(host, tip, cx(i), m.t + ph / 2);
+        return;
+      }
+      tip.innerHTML = `<div class="t-head">Année ${i + 1} · moyenne par mois</div>
+        <div class="t-row"><span class="k">${sw("--c-capital")}Capital remboursé</span><span class="v">${eur(Y.capital)}</span></div>
+        <div class="t-row"><span class="k">${sw("--c-cout")}Intérêts et assurance</span><span class="v">${eur(Y.cout)}</span></div>
+        <div class="t-row"><span class="k">${sw("--c-charges")}Charges, taxe foncière et travaux</span><span class="v">${eur(Y.chargesTrav)}</span></div>
+        ${Y.travaux > 0.5 ? `<div class="t-detail">charges ${eur(Y.charges)} · travaux ${eur(Y.travaux)}</div>` : ""}
+        <div class="t-row strong"><span class="k">Total achat</span><span class="v">${eur(Y.total)}</span></div>
+        <div class="t-sep"></div>
+        <div class="t-row"><span class="k">${ln("--c-location")}Loyer</span><span class="v">${eur(Y.loyer)}</span></div>
+        <div class="t-row"><span class="k">Écart achat − loyer</span><span class="v">${signedEur(diff)}</span></div>`;
+      tip.classList.add("on");
+      placeTip(host, tip, cx(i), m.t + ph / 2);
+    };
+    const hide = () => { tip.classList.remove("on"); hl.setAttribute("opacity", 0); hdot.setAttribute("opacity", 0); };
+    const setIdx = attachNav(host, ys.length, show, hide);
+    const ov = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", style: "cursor:crosshair" }, svg);
+    ov.addEventListener("pointermove", e => {
+      const r = svg.getBoundingClientRect();
+      const i = Math.max(0, Math.min(ys.length - 1, Math.floor((e.clientX - r.left - m.l) / band)));
+      setIdx(i); show(i);
+    });
+    ov.addEventListener("pointerleave", hide);
+  }
+
+  // ---- Graphique 2 : patrimoine net
+  function drawPatrimoine(s, p) {
+    const host = $("chart-patri");
+    host.innerHTML = "";
+    const W = host.clientWidth;
+    if (!W) return;
+    const narrow = W < 560;
+    const H = narrow ? 270 : 330;
+    const m = { l: 62, r: narrow ? 70 : 92, t: 38, b: 30 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const ms = s.months, Hm = s.Hm;
+    let lo = Infinity, hi = -Infinity;
+    ms.forEach(r => { lo = Math.min(lo, r.WB, r.WR); hi = Math.max(hi, r.WB, r.WR); });
+    lo = Math.min(0, lo);
+    const t = niceTicks(lo, hi, 4);
+    const x = mo => m.l + mo / Hm * pw;
+    const yS = v => m.t + ph - (v - t.lo) / (t.hi - t.lo) * ph;
+
+    const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Patrimoine net de l'acheteur et du locataire dans le temps" }, host);
+    t.ticks.forEach(v => {
+      const y = yS(v);
+      el("line", { x1: m.l, x2: m.l + pw, y1: y, y2: y, stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+      txt(svg, m.l - 8, y + 4, kEur(v), { "text-anchor": "end", "font-size": 11, fill: "var(--muted)", style: "font-variant-numeric:tabular-nums" });
+    });
+    const Hy = Hm / 12;
+    const stp = pickStep(pw / Hy, 44);
+    for (let y = 0; y <= Hy; y += stp) {
+      txt(svg, x(y * 12), H - m.b + 18, y === 0 ? "0" : y + " ans", { "text-anchor": y === 0 ? "start" : "middle", "font-size": 11, fill: "var(--muted)" });
+    }
+
+    // repères : fin du prêt & revente
+    const marks = [];
+    if (s.K > 0 && s.n < Hm && (!s.sale || s.sale.m > s.n)) marks.push({ x: x(s.n), label: "Fin du prêt" });
+    if (s.loc.active && s.loc.Lm > 0) marks.push({ x: x(s.loc.Lm), label: "Location" });
+    if (s.sale) marks.push({ x: x(s.sale.m), label: "Revente · " + duration(s.sale.m), strong: true });
+    marks.forEach(mk => vMark(svg, mk.x, m.t - 4, m.t + ph));
+    markLabels(svg, marks, m.t - 10, m.l, W - 4);
+
+    // courbes
+    const path = key => "M" + ms.map(r => x(r.m).toFixed(1) + "," + yS(r[key]).toFixed(1)).join("L");
+    el("path", { d: path("WR"), fill: "none", stroke: "var(--c-location)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    el("path", { d: path("WB"), fill: "none", stroke: "var(--c-achat)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    if (s.sale) {
+      el("circle", { cx: x(s.sale.m), cy: yS(s.sale.WB), r: 4, fill: "var(--c-achat)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+    }
+    const L = ms[Hm];
+    el("circle", { cx: x(Hm), cy: yS(L.WR), r: 4, fill: "var(--c-location)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+    el("circle", { cx: x(Hm), cy: yS(L.WB), r: 4, fill: "var(--c-achat)", stroke: "var(--surface)", "stroke-width": 2 }, svg);
+
+    // étiquettes directes en bout de courbe (masquées si elles se chevauchent)
+    const yB = yS(L.WB), yR = yS(L.WR);
+    if (Math.abs(yB - yR) >= 30) {
+      [["Achat", L.WB, yB], ["Location", L.WR, yR]].forEach(([name, v, yy]) => {
+        txt(svg, x(Hm) + 10, yy - 3, name, { "font-size": 11, fill: "var(--ink-2)" });
+        txt(svg, x(Hm) + 10, yy + 11, kEur(v), { "font-size": 12, fill: "var(--ink)", "font-weight": 600, style: "font-variant-numeric:tabular-nums" });
+      });
+    }
+
+    // survol (accroche à l'année entière)
+    const cross = el("line", { y1: m.t, y2: m.t + ph, stroke: "var(--ink-2)", "stroke-width": 1, opacity: 0, "shape-rendering": "crispEdges" }, svg);
+    const dR = el("circle", { r: 4.5, fill: "var(--c-location)", stroke: "var(--surface)", "stroke-width": 2, opacity: 0 }, svg);
+    const dB = el("circle", { r: 4.5, fill: "var(--c-achat)", stroke: "var(--surface)", "stroke-width": 2, opacity: 0 }, svg);
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    host.appendChild(tip);
+    const nYears = Math.floor(Hy) + 1;
+    const show = yi => {
+      const r = ms[yi * 12]; if (!r) return;
+      const xx = x(r.m);
+      cross.setAttribute("x1", xx); cross.setAttribute("x2", xx); cross.setAttribute("opacity", 0.5);
+      dR.setAttribute("cx", xx); dR.setAttribute("cy", yS(r.WR)); dR.setAttribute("opacity", 1);
+      dB.setAttribute("cx", xx); dB.setAttribute("cy", yS(r.WB)); dB.setAttribute("opacity", 1);
+      const gap = r.WB - r.WR;
+      tip.innerHTML = `<div class="t-head">${yi === 0 ? "Au départ" : "Après " + yi + (yi > 1 ? " ans" : " an")}</div>
+        <div class="t-row strong"><span class="k">${ln("--c-achat")}Achat</span><span class="v">${eur(r.WB)}</span></div>
+        <div class="t-detail">${r.owned
+          ? `bien ${kEur(r.V)} − dette ${kEur(r.crd)}${r.c.pBe > 0.5 ? " + écarts placés " + kEur(r.c.pBe) : ""}${r.c.pBs > 0.5 ? " + apport placé " + kEur(r.c.pBs) : ""}`
+          : `vente placée ${kEur(r.c.pBv)}${r.c.pBe > 0.5 ? " + écarts placés " + kEur(r.c.pBe) : ""}${r.c.pBs > 0.5 ? " + apport placé " + kEur(r.c.pBs) : ""}`}</div>
+        <div class="t-row strong"><span class="k">${ln("--c-location")}Location</span><span class="v">${eur(r.WR)}</span></div>
+        <div class="t-detail">apport placé ${kEur(r.c.pRa)}${r.c.pRe > 0.5 ? " + écarts placés " + kEur(r.c.pRe) : ""}</div>
+        <div class="t-sep"></div>
+        <div class="t-row"><span class="k">${gap >= 0 ? "Avance de l'achat" : "Avance de la location"}</span><span class="v">${eur(Math.abs(gap))}</span></div>`;
+      tip.classList.add("on");
+      placeTip(host, tip, xx, (yS(r.WR) + yS(r.WB)) / 2);
+    };
+    const hide = () => { tip.classList.remove("on"); cross.setAttribute("opacity", 0); dR.setAttribute("opacity", 0); dB.setAttribute("opacity", 0); };
+    const setIdx = attachNav(host, nYears, show, hide);
+    const ov = el("rect", { x: m.l - 6, y: m.t, width: pw + 12, height: ph, fill: "transparent", style: "cursor:crosshair" }, svg);
+    ov.addEventListener("pointermove", e => {
+      const rc = svg.getBoundingClientRect();
+      const mo = (e.clientX - rc.left - m.l) / pw * Hm;
+      const yi = Math.max(0, Math.min(nYears - 1, Math.round(mo / 12)));
+      setIdx(yi); show(yi);
+    });
+    ov.addEventListener("pointerleave", hide);
+  }
+
+  // ---- Graphique 3 : gain de l'achat selon la date de revente (barres divergentes, cliquables)
+  function drawGain(s, p) {
+    const host = $("chart-gain");
+    host.innerHTML = "";
+    const W = host.clientWidth;
+    const data = s.sellGaps;
+    if (!W || !data.length) return;
+    const H = W < 560 ? 250 : 300;
+    const m = { l: 62, r: 14, t: 30, b: 30 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const lo0 = Math.min(0, ...data.map(d => d.gap)), hi0 = Math.max(0, ...data.map(d => d.gap));
+    const t = niceTicks(lo0, hi0 || 1, 5);
+    const yS = v => m.t + ph - (v - t.lo) / (t.hi - t.lo) * ph;
+    const band = pw / data.length;
+    const bw = Math.min(24, Math.max(2, band * 0.62));
+    const cx = i => m.l + i * band + band / 2;
+    const selY = s.sale ? Math.round(s.sale.m / 12) : null;
+
+    const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Gain de l'achat par rapport à la location selon l'année de revente" }, host);
+    t.ticks.forEach(v => {
+      const y = yS(v);
+      el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: Math.abs(v) < 1e-9 ? "var(--axis)" : "var(--grid)", "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+      txt(svg, m.l - 8, y + 4, (v > 0 ? "+" : "") + kEur(v), { "text-anchor": "end", "font-size": 11, fill: "var(--muted)", style: "font-variant-numeric:tabular-nums" });
+    });
+    const hl = el("rect", { x: 0, y: m.t, width: band, height: ph, fill: "var(--wash)", rx: 4, opacity: 0 }, svg);
+    const stp = pickStep(band, 26);
+    data.forEach((d, i) => {
+      if (stp === 1 || d.y % stp === 0) txt(svg, cx(i), H - m.b + 18, String(d.y), { "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" });
+    });
+    txt(svg, W - m.r, H - 2, "revente après … ans", { "text-anchor": "end", "font-size": 11, fill: "var(--muted)" });
+
+    const y0 = yS(0);
+    data.forEach((d, i) => {
+      const x = cx(i) - bw / 2;
+      const yv = yS(d.gap);
+      const h = Math.abs(yv - y0);
+      if (h < 0.5) return;
+      const pos = d.gap >= 0;
+      const attrs = { fill: pos ? "var(--c-achat)" : "var(--c-location)" };
+      if (d.y === selY) Object.assign(attrs, { stroke: "var(--ink)", "stroke-width": 1.5 });
+      el("path", Object.assign({ d: pos ? roundTopRect(x, yv, bw, h, 4) : roundBottomRect(x, y0, bw, h, 4) }, attrs), svg);
+    });
+
+    // repère du seuil (en mois, sur la même échelle que les barres de fin d'année)
+    const marks = [];
+    if (s.breakEven !== null && s.breakEven > 0 && s.breakEven < s.Hm) {
+      const xs = m.l + (s.breakEven / 12 - 0.5) * band;
+      vMark(svg, xs, m.t - 4, m.t + ph);
+      marks.push({ x: xs, label: "Seuil · " + duration(s.breakEven), strong: true });
+    }
+    markLabels(svg, marks, m.t - 10, m.l, W - m.r);
+
+    // étiquette de la revente simulée
+    if (selY && data[selY - 1]) {
+      const d = data[selY - 1], i = selY - 1;
+      const pos = d.gap >= 0;
+      const ly = pos ? yS(d.gap) - 7 : yS(d.gap) + 15;
+      const lab = txt(svg, cx(i), ly, (pos ? "+" : "") + kEur(d.gap), { "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "var(--ink)", style: "font-variant-numeric:tabular-nums" });
+      const bb = lab.getBBox();
+      if (bb.x < m.l) { lab.setAttribute("text-anchor", "start"); lab.setAttribute("x", cx(i) - bw / 2); }
+      else if (bb.x + bb.width > W - m.r) { lab.setAttribute("text-anchor", "end"); lab.setAttribute("x", cx(i) + bw / 2); }
+    }
+
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    host.appendChild(tip);
+    const show = i => {
+      const d = data[i];
+      hl.setAttribute("x", m.l + i * band + 1); hl.setAttribute("width", Math.max(1, band - 2)); hl.setAttribute("opacity", 1);
+      const det = [];
+      det.push(`<div class="t-row"><span class="k">Prix de vente</span><span class="v">${eur(d.V)}</span></div>`);
+      if (d.fees > 0.5) det.push(`<div class="t-row"><span class="k">Frais de revente</span><span class="v">${signedEur(-d.fees)}</span></div>`);
+      if (s.K > 0) det.push(`<div class="t-row"><span class="k">Capital restant dû remboursé</span><span class="v">${signedEur(-d.crd)}</span></div>`);
+      if (d.pv > 0.5) det.push(`<div class="t-row"><span class="k">Impôt sur la plus-value</span><span class="v">${signedEur(-d.pv)}</span></div>`);
+      if (d.epargne > 0.5) det.push(`<div class="t-row"><span class="k">Épargne de l'acheteur</span><span class="v">${signedEur(d.epargne)}</span></div>`);
+      tip.innerHTML = `<div class="t-head">Revente au bout de ${d.y} an${d.y > 1 ? "s" : ""}</div>
+        ${det.join("")}
+        <div class="t-row strong"><span class="k">${ln("--c-achat")}Patrimoine achat</span><span class="v">${eur(d.WB)}</span></div>
+        <div class="t-row strong"><span class="k">${ln("--c-location")}Patrimoine location</span><span class="v">${eur(d.WR)}</span></div>
+        <div class="t-sep"></div>
+        <div class="t-row strong"><span class="k">${d.gap >= 0 ? "Gain de l'achat" : "Perte de l'achat"}</span><span class="v">${signedEur(d.gap)}</span></div>
+        <div class="t-detail" style="padding-left:0;margin-top:4px">${d.y === selY ? "Revente actuellement simulée" : "Cliquez pour simuler cette revente"}</div>`;
+      tip.classList.add("on");
+      placeTip(host, tip, cx(i), m.t + ph / 2);
+    };
+    const hide = () => { tip.classList.remove("on"); hl.setAttribute("opacity", 0); };
+    const choose = i => {
+      const before = host.getBoundingClientRect().top;
+      state.revente = true;
+      state.anneeRevente = data[i].y;
+      syncForm();
+      update();
+      const after = $("chart-gain").getBoundingClientRect().top;
+      if (Math.abs(after - before) > 1) window.scrollBy(0, after - before);
+      flash(`Revente simulée au bout de ${data[i].y} an${data[i].y > 1 ? "s" : ""}.`);
+    };
+    const setIdx = attachNav(host, data.length, show, hide, choose);
+    const ov = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", style: "cursor:pointer" }, svg);
+    const idxAt = e => {
+      const r = svg.getBoundingClientRect();
+      return Math.max(0, Math.min(data.length - 1, Math.floor((e.clientX - r.left - m.l) / band)));
+    };
+    ov.addEventListener("pointermove", e => { const i = idxAt(e); setIdx(i); show(i); });
+    ov.addEventListener("pointerleave", hide);
+    ov.addEventListener("click", e => choose(idxAt(e)));
+  }
+
+  // ---- Carte « Placement de l'apport et des écarts mensuels »
+  function renderPlacement(s, p) {
+    const L = s.last, c = L.c, H = p.horizon;
+    const taux = nf1.format(p.placement) + " %";
+    $("place-sub").textContent = p.investir
+      ? `Les deux ménages partent du même apport (${eur(s.A)}) et sortent chaque mois la même somme. Le locataire place tout son apport ; l'acheteur s'en sert pour les frais de notaire et le bien. Chaque mois, celui qui dépense le moins place la différence à ${taux} net par an. Le graphique montre qui place, et combien, en moyenne par mois.`
+      : `Comparaison sans budget égal : l'écart de dépense mensuelle est considéré comme dépensé, il n'est placé par personne. Seul l'apport du locataire (${eur(s.A)}) est placé, à ${taux} net par an. Le graphique montre l'écart non placé.`;
+
+    const na = `<span class="na">—</span>`;
+    const r3 = (label, a, b, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${label}</td><td>${a}</td><td>${b}</td></tr>`;
+    const rows = [`<thead><tr><th></th><th>Achat</th><th>Location</th></tr></thead><tbody>`];
+    rows.push(`<tr class="section"><td colspan="3">Au départ</td></tr>`);
+    rows.push(r3("Apport", eur(s.A), eur(s.A)));
+    if (s.F > 0.5) rows.push(r3("dont frais de notaire, non récupérables", signedEur(-Math.min(s.F, s.A)), na, "sub"));
+    const dansBien = Math.max(0, s.A - s.F - s.surplus);
+    if (dansBien > 0.5) rows.push(r3("dont payé sur le prix du bien", eur(dansBien), na, "sub"));
+    rows.push(r3("dont placé", s.surplus > 0.5 ? eur(s.surplus) : eur(0), eur(s.A), "sub"));
+    rows.push(`<tr class="section"><td colspan="3">Après ${H} ans</td></tr>`);
+    if (L.owned) {
+      rows.push(r3("Valeur du bien", eur(L.V), na));
+      if (s.K > 0) rows.push(r3("Capital restant dû", L.crd > 0.5 ? signedEur(-L.crd) : eur(0), na));
+    } else {
+      rows.push(r3(`Produit de la revente placé <span class="muted-inline">(vente au bout de ${duration(s.sale.m)}, intérêts compris)</span>`, eur(c.pBv), na));
+    }
+    rows.push(r3(`Apport placé, intérêts compris`, c.pBs > 0.5 ? eur(c.pBs) : na, eur(c.pRa)));
+    rows.push(r3(`dont intérêts`, c.pBs > 0.5 ? eur(c.pBs - s.surplus) : na, eur(c.pRa - s.A), "sub"));
+    if (p.investir) {
+      rows.push(r3("Écarts mensuels placés, intérêts compris", eur(c.pBe), eur(c.pRe)));
+      rows.push(r3("dont versements", eur(c.versB), eur(c.versR), "sub"));
+      rows.push(r3("dont intérêts", eur(c.pBe - c.versB), eur(c.pRe - c.versR), "sub"));
+    }
+    rows.push(r3("Patrimoine net", eur(L.WB), eur(L.WR), "total"));
+    rows.push(`</tbody>`);
+    $("place-table").innerHTML = rows.join("");
+
+    const notes = [];
+    if (p.investir) {
+      notes.push(`Budget identique : en ${H} ans, chaque ménage a mobilisé ${eur(s.A)} d'apport puis a dépensé ou placé ${eur(c.budget)} pour se loger et épargner, soit ${eur(c.budget / s.Hm)} par mois en moyenne.`);
+      const who = [];
+      if (c.versR > 0.5) who.push(`le locataire a placé ${eur(c.versR)}`);
+      if (c.versB > 0.5) who.push(`l'acheteur a placé ${eur(c.versB)}`);
+      if (who.length) notes.push(`Sur cette période, ${who.join(" et ")}.`);
+    }
+    const capRembourse = s.K - (s.sale ? s.sale.crd : L.crd);
+    if (capRembourse > 0.5) notes.push(`La part de capital des mensualités (${eur(capRembourse)} au total${s.sale ? ", jusqu'à la revente" : ""}) n'est pas une dépense perdue : elle réduit la dette, donc augmente le patrimoine de l'acheteur.`);
+    $("place-note").textContent = notes.join(" ");
+  }
+
+  // ---- Graphique : qui place l'écart mensuel, année par année (barres divergentes)
+  function drawEpargne(s, p) {
+    const host = $("chart-epargne");
+    host.innerHTML = "";
+    const W = host.clientWidth;
+    const ys = s.years;
+    if (!W || !ys.length) return;
+    const H = W < 560 ? 220 : 250;
+    const marksDef = [];
+    if (s.K > 0 && s.n < s.Hm && (!s.sale || s.sale.m > s.n)) marksDef.push({ mo: s.n, label: "Fin du prêt" });
+    if (s.loc.active && s.loc.Lm > 0 && s.loc.Lm < s.Hm) marksDef.push({ mo: s.loc.Lm, label: "Location" });
+    if (s.sale && s.sale.m < s.Hm) marksDef.push({ mo: s.sale.m, label: "Revente" });
+    const m = { l: 62, r: 14, t: marksDef.length ? 28 : 12, b: 30 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const vals = ys.map(Y => -Y.ecart);          // > 0 : l'acheteur dépense moins et place ; < 0 : le locataire place
+    const lo0 = Math.min(0, ...vals), hi0 = Math.max(0, ...vals);
+    const t = niceTicks(lo0, hi0 || 1, 4);
+    const yS = v => m.t + ph - (v - t.lo) / (t.hi - t.lo) * ph;
+    const band = pw / ys.length;
+    const bw = Math.min(24, Math.max(2, band * 0.62));
+    const cx = i => m.l + i * band + band / 2;
+
+    const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Épargne mensuelle placée par l'acheteur ou le locataire, année par année" }, host);
+    t.ticks.forEach(v => {
+      const y = yS(v);
+      el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: Math.abs(v) < 1e-9 ? "var(--axis)" : "var(--grid)", "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+      txt(svg, m.l - 8, y + 4, eur(Math.abs(v)), { "text-anchor": "end", "font-size": 11, fill: "var(--muted)", style: "font-variant-numeric:tabular-nums" });
+    });
+    const hl = el("rect", { x: 0, y: m.t, width: band, height: ph, fill: "var(--wash)", rx: 4, opacity: 0 }, svg);
+    const stp = pickStep(band, 26);
+    ys.forEach((_, i) => { const yr = i + 1; if (stp === 1 || yr % stp === 0) txt(svg, cx(i), H - m.b + 18, String(yr), { "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }); });
+    txt(svg, W - m.r, H - 2, "année", { "text-anchor": "end", "font-size": 11, fill: "var(--muted)" });
+
+    const y0 = yS(0);
+    vals.forEach((v, i) => {
+      const h = Math.abs(yS(v) - y0);
+      if (h < 0.5) return;
+      const x = cx(i) - bw / 2;
+      el("path", { d: v > 0 ? roundTopRect(x, yS(v), bw, h, 4) : roundBottomRect(x, y0, bw, h, 4), fill: v > 0 ? "var(--c-achat)" : "var(--c-location)", opacity: p.investir ? 1 : 0.45 }, svg);
+    });
+    // étiquettes : première année, puis à chaque changement de sens
+    let prevSign = 0;
+    vals.forEach((v, i) => {
+      const sign = Math.abs(v) < 1 ? 0 : Math.sign(v);
+      if (sign !== 0 && sign !== prevSign) {
+        const ly = sign > 0 ? yS(v) - 6 : yS(v) + 14;
+        const lab = txt(svg, cx(i), ly, eur(Math.abs(v)) + "/mois", { "text-anchor": "middle", "font-size": 11.5, "font-weight": 600, fill: "var(--ink)", style: "font-variant-numeric:tabular-nums" });
+        const bb = lab.getBBox();
+        if (bb.x < m.l) { lab.setAttribute("text-anchor", "start"); lab.setAttribute("x", cx(i) - bw / 2); }
+        else if (bb.x + bb.width > W - m.r) { lab.setAttribute("text-anchor", "end"); lab.setAttribute("x", cx(i) + bw / 2); }
+      }
+      if (sign !== 0) prevSign = sign;
+    });
+    const ev = marksDef.map(mk => ({ x: m.l + mk.mo / 12 * band, label: mk.label }));
+    ev.forEach(mk => vMark(svg, mk.x, m.t - 4, m.t + ph));
+    markLabels(svg, ev, m.t - 10, m.l, W - m.r);
+
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    host.appendChild(tip);
+    const show = i => {
+      const Y = ys[i], v = vals[i], r = s.months[Math.min(s.Hm, (i + 1) * 12)];
+      hl.setAttribute("x", m.l + i * band + 1); hl.setAttribute("width", Math.max(1, band - 2)); hl.setAttribute("opacity", 1);
+      const qui = Math.abs(v) < 1 ? "Dépenses égales : personne ne place"
+        : (v > 0 ? "L'acheteur dépense moins" : "Le locataire dépense moins");
+      tip.innerHTML = `<div class="t-head">Année ${i + 1} · moyenne par mois</div>
+        <div class="t-row"><span class="k">Dépense de l'acheteur</span><span class="v">${eur(Y.net)}</span></div>
+        <div class="t-row"><span class="k">Loyer du locataire</span><span class="v">${eur(Y.loyer)}</span></div>
+        <div class="t-row strong"><span class="k">${sw(v > 0 ? "--c-achat" : "--c-location")}${qui}</span><span class="v">${eur(Math.abs(v))}</span></div>
+        <div class="t-detail" style="padding-left:0">${p.investir ? (Math.abs(v) < 1 ? "" : "Cet écart est placé chaque mois.") : "Option décochée : l'écart est dépensé, pas placé."}</div>
+        <div class="t-sep"></div>
+        <div class="t-row"><span class="k">${ln("--c-location")}Placements du locataire, fin d'année</span><span class="v">${eur(r.portR)}</span></div>
+        <div class="t-detail">apport ${kEur(r.c.pRa)}${r.c.pRe > 0.5 ? " + écarts " + kEur(r.c.pRe) : ""}</div>
+        <div class="t-row"><span class="k">${ln("--c-achat")}Placements de l'acheteur, fin d'année</span><span class="v">${eur(r.portB)}</span></div>
+        ${r.portB > 0.5 ? `<div class="t-detail">${[r.c.pBs > 0.5 ? "apport " + kEur(r.c.pBs) : "", r.c.pBe > 0.5 ? "écarts " + kEur(r.c.pBe) : "", Math.abs(r.c.pBv) > 0.5 ? "vente " + kEur(r.c.pBv) : ""].filter(Boolean).join(" + ")}</div>` : ""}`;
+      tip.classList.add("on");
+      placeTip(host, tip, cx(i), m.t + ph / 2);
+    };
+    const hide = () => { tip.classList.remove("on"); hl.setAttribute("opacity", 0); };
+    const setIdx = attachNav(host, ys.length, show, hide);
+    const ov = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", style: "cursor:crosshair" }, svg);
+    ov.addEventListener("pointermove", e => {
+      const rc = svg.getBoundingClientRect();
+      const i = Math.max(0, Math.min(ys.length - 1, Math.floor((e.clientX - rc.left - m.l) / band)));
+      setIdx(i); show(i);
+    });
+    ov.addEventListener("pointerleave", hide);
+
+    $("legend-epargne").innerHTML = [
+      `<span class="item">${sw("--c-achat")}${p.investir ? "Placé par l'acheteur" : "L'acheteur dépense moins"} (au-dessus de l'axe)</span>`,
+      `<span class="item">${sw("--c-location")}${p.investir ? "Placé par le locataire" : "Le locataire dépense moins"} (en dessous)</span>`
+    ].join("");
+  }
+
+  function renderLegends(s, p) {
+    const rent = s.years.some(Y => Y.rented > 0);
+    $("legend-effort").innerHTML = [
+      rent ? `<span class="item">${sw("--c-fraisloc")}Frais et impôt de la location</span>` : "",
+      `<span class="item">${sw("--c-capital")}Capital remboursé</span>`,
+      `<span class="item">${sw("--c-cout")}Intérêts et assurance</span>`,
+      `<span class="item">${sw("--c-charges")}${(p.travaux || 0) > 0 ? "Charges, taxe foncière et travaux" : "Charges et taxe foncière"}</span>`,
+      rent ? `<span class="item">${sw("--c-recettes")}Loyers perçus</span>` : "",
+      rent ? `<span class="item"><span class="ln" style="background:var(--ink);width:14px"></span>Effort net, votre loyer compris</span>` : "",
+      `<span class="item">${ln("--c-location")}Loyer (scénario location)</span>`
+    ].join("");
+    $("effort-sub").textContent = rent
+      ? "Moyenne mensuelle de chaque année pour l'achat (barres) comparée au loyer du scénario location (ligne). Quand le bien est loué, les loyers perçus passent sous l'axe et le trait noir donne votre effort net, en comptant le loyer que vous payez pour vous loger."
+      : "Moyenne mensuelle de chaque année pour l'achat (barres) comparée au loyer en location (ligne).";
+    $("legend-patri").innerHTML = [
+      `<span class="item">${ln("--c-achat")}Achat : valeur du bien − dette + écarts placés${s.sale ? ", puis produit de la vente placé" : ""}</span>`,
+      `<span class="item">${ln("--c-location")}Location : apport placé + écarts placés</span>`
+    ].join("");
+    $("legend-gain").innerHTML = [
+      `<span class="item">${sw("--c-achat")}Revendre fait mieux que louer</span>`,
+      `<span class="item">${sw("--c-location")}Louer fait mieux</span>`
+    ].join("");
+    $("gain-sub").textContent = `Patrimoine de l'acheteur s'il revend à la fin de chaque année (crédit remboursé sans pénalité${s.fr > 0 ? `, ${nf2.format(p.fraisRevente)} % de frais de revente déduits` : ", sans frais de revente"}${s.loc.active ? ", impôt sur la plus-value déduit une fois le bien loué" : ""}), moins celui du locataire. Cliquez sur une barre pour simuler cette revente.`;
+    const start = s.months[0];
+    const handicap = start.WR - start.WB;
+    $("patri-sub").textContent = (handicap > 0.5
+      ? `Au départ, l'achat a ${eur(handicap)} de retard : les frais de notaire. `
+      : "") + (p.investir
+      ? "Les deux ménages dépensent le même budget chaque mois : celui qui dépense le moins place la différence."
+      : "Les écarts de dépense mensuelle ne sont pas placés.");
+  }
+
+  /* ======================= Configurations enregistrées ======================= */
+  // Stockées dans le navigateur (localStorage) ; export/import JSON pour les sauvegarder ou les transférer.
+  const STORE_KEY = "simulateur-achat-location.configurations.v1";
+  const CURRENT_KEY = STORE_KEY + ".courante";
+  let configs = [];
+  let currentId = null;
+  let storageOK = true;
+  let saveMode = null; // { action: "new" | "update" | "meta", id }
+  const dtf = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const newId = () => {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  };
+  const validDate = d => (typeof d === "string" && !isNaN(Date.parse(d))) ? d : null;
+  const shorten = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+
+  function storageAvailable() {
+    try { const k = STORE_KEY + ".test"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return true; }
+    catch (e) { return false; }
+  }
+  function sanitizeParams(src) {
+    const out = Object.assign({}, DEFAULTS);
+    if (src && typeof src === "object") {
+      FIELDS.forEach(f => { const v = parseFloat(src[f.id]); if (isFinite(v)) out[f.id] = clamp(f, v); });
+      SELECTS.forEach(f => { if (f.id in src) { const v = selValue(f, src[f.id]); if (v !== undefined) out[f.id] = v; } });
+      TOGGLES.forEach(t => { if (t.id in src) out[t.id] = !(src[t.id] === false || src[t.id] === 0 || src[t.id] === "0"); });
+    }
+    return out;
+  }
+  function sanitizeConfig(c) {
+    if (!c || typeof c !== "object" || !c.params || typeof c.params !== "object") return null;
+    const now = new Date().toISOString();
+    return {
+      id: typeof c.id === "string" && c.id ? c.id.slice(0, 64) : newId(),
+      nom: (String(c.nom || "").trim() || "Sans nom").slice(0, 80),
+      commentaire: String(c.commentaire || "").slice(0, 2000),
+      params: sanitizeParams(c.params),
+      cree: validDate(c.cree) || now,
+      modifie: validDate(c.modifie) || validDate(c.cree) || now
+    };
+  }
+  function sanitizeList(d) {
+    const arr = Array.isArray(d) ? d
+      : (d && Array.isArray(d.configurations)) ? d.configurations
+      : (d && d.params) ? [d] : [];
+    return arr.map(sanitizeConfig).filter(Boolean);
+  }
+  function readStore() {
+    try { const raw = localStorage.getItem(STORE_KEY); return raw ? sanitizeList(JSON.parse(raw)) : []; }
+    catch (e) { return []; }
+  }
+  function writeStore() {
+    if (!storageOK) return false;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ app: "simulateur-achat-location", version: 1, configurations: configs }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function setCurrent(id) {
+    currentId = id;
+    try { if (id) localStorage.setItem(CURRENT_KEY, id); else localStorage.removeItem(CURRENT_KEY); } catch (e) {}
+  }
+  const sameParams = (a, b) => FIELDS.every(f => Math.abs(a[f.id] - b[f.id]) < 1e-9) && SELECTS.every(f => a[f.id] === b[f.id]) && TOGGLES.every(t => !!a[t.id] === !!b[t.id]);
+  const currentConfig = () => configs.find(c => c.id === currentId) || null;
+  function uniqueName(nom) {
+    if (!configs.some(c => c.nom === nom)) return nom;
+    let k = 2;
+    while (configs.some(c => c.nom === `${nom} (${k})`)) k++;
+    return `${nom} (${k})`;
+  }
+
+  let flashTimer = 0;
+  function flash(msg) {
+    const st = $("cfg-status");
+    st.textContent = msg;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { st.textContent = ""; }, 3500);
+  }
+
+  function paramsLine(p) {
+    return [
+      `Prix ${nf0.format(p.prix)} k€`, `apport ${nf0.format(p.apport)} k€`,
+      `prêt ${nf0.format(p.duree)} ans à ${nf2.format(p.taux)} %`,
+      `charges ${nf0.format(p.charges)} €/mois`, `travaux ${nf0.format(p.travaux)} €/an`, `loyer ${nf0.format(p.loyer)} €/mois`,
+      `placement ${nf2.format(p.placement)} %`, `immobilier ${p.croissance > 0 ? "+" : ""}${nf2.format(p.croissance)} %/an`
+    ].join(" · ");
+  }
+  function hypoLine(p) {
+    return [
+      `notaire ${nf2.format(p.notaire)} %`, `assurance ${nf2.format(p.assurance)} %`,
+      `loyer et charges +${nf2.format(p.indexation)} %/an`, `horizon ${p.horizon} ans`,
+      p.investir ? "différence placée" : "différence non placée",
+      p.location ? `location au bout de ${nf1.format(p.anneeLocation)} ans à ${nf0.format(p.loyerPercu)} €/mois (${({ nu_reel: "nu, réel", nu_micro: "micro-foncier", meuble_micro: "micro-BIC", meuble_reel: "LMNP réel", aucun: "sans impôt" })[p.regime]}, TMI ${p.tmi} %)` : "",
+      p.revente ? `revente au bout de ${nf1.format(p.anneeRevente)} ans` : "",
+      p.fraisRevente > 0 ? `frais de revente ${nf2.format(p.fraisRevente)} %` : ""
+    ].filter(Boolean).join(" · ");
+  }
+  function resultLine(p) {
+    const s = simulate(p), gap = s.last.WB - s.last.WR;
+    const seuil = s.breakEven === null ? `Seuil non atteint en ${p.horizon} ans`
+      : s.breakEven === 0 ? "Achat gagnant dès le départ"
+      : `Seuil de rentabilité : ${duration(s.breakEven)}`;
+    if (s.sale) return `Revente au bout de ${duration(s.sale.m)} : ${kEur(Math.abs(s.sale.gap))} ${s.sale.gap >= 0 ? "de gain" : "de perte"} par rapport à la location · ${seuil}`;
+    return `${seuil} · à ${p.horizon} ans, ${kEur(Math.abs(gap))} d'avance pour ${gap >= 0 ? "l'achat" : "la location"}`;
+  }
+  function summaryHTML(p) {
+    return `<div>${esc(paramsLine(p))}</div><div class="hypo">${esc(hypoLine(p))}</div><div class="res">${esc(resultLine(p))}</div>`;
+  }
+
+  function renderConfigBar() {
+    const c = currentConfig();
+    const dirty = !!c && !sameParams(state, c.params);
+    const name = $("cfg-name");
+    name.textContent = c ? c.nom : "Non enregistrée";
+    name.classList.toggle("muted", !c);
+    $("cfg-dirty").hidden = !dirty;
+    const cm = $("cfg-comment");
+    cm.textContent = c && c.commentaire ? c.commentaire : "";
+    cm.hidden = !(c && c.commentaire);
+    cm.title = c && c.commentaire ? c.commentaire : "";
+    $("cfg-count").textContent = configs.length;
+  }
+
+  function openSave(action, id) {
+    const c = action === "meta" ? configs.find(x => x.id === id) : currentConfig();
+    saveMode = { action, id: c ? c.id : null };
+    const sec = $("save-secondary"), pri = $("save-primary");
+    if (action === "meta") {
+      $("save-title").textContent = "Modifier le nom et le commentaire";
+      pri.textContent = "Enregistrer les modifications";
+      sec.hidden = true;
+    } else if (c) {
+      $("save-title").textContent = "Enregistrer la configuration";
+      pri.textContent = `Mettre à jour « ${shorten(c.nom, 26)} »`;
+      sec.hidden = false;
+    } else {
+      $("save-title").textContent = "Enregistrer la configuration";
+      pri.textContent = "Enregistrer";
+      sec.hidden = true;
+    }
+    $("save-name").value = c ? c.nom : `Achat ${nf0.format(state.prix)} k€, apport ${nf0.format(state.apport)} k€`;
+    $("save-comment").value = c ? c.commentaire : "";
+    $("save-summary").innerHTML = summaryHTML(action === "meta" ? c.params : state);
+    $("save-error").textContent = "";
+    $("dlg-save").showModal();
+    $("save-name").focus();
+    $("save-name").select();
+  }
+
+  function commitSave(useSecondary) {
+    const nom = $("save-name").value.trim().slice(0, 80);
+    const commentaire = $("save-comment").value.trim().slice(0, 2000);
+    if (!nom) { $("save-error").textContent = "Donnez un nom à la configuration."; $("save-name").focus(); return; }
+    const now = new Date().toISOString();
+    let action = saveMode.action;
+    if (action !== "meta") action = (currentConfig() && !useSecondary) ? "update" : "new";
+    if (action === "new") {
+      const c = { id: newId(), nom: uniqueName(nom), commentaire, params: sanitizeParams(state), cree: now, modifie: now };
+      configs.push(c);
+      setCurrent(c.id);
+    } else if (action === "update") {
+      Object.assign(currentConfig(), { nom, commentaire, params: sanitizeParams(state), modifie: now });
+    } else {
+      const c = configs.find(x => x.id === saveMode.id);
+      if (c) Object.assign(c, { nom, commentaire, modifie: now });
+    }
+    const ok = writeStore();
+    $("dlg-save").close();
+    renderConfigBar();
+    renderList();
+    flash(!ok ? "Conservée pour cette session seulement : pensez à exporter."
+      : action === "update" ? "Configuration mise à jour."
+      : action === "meta" ? "Modifications enregistrées."
+      : "Configuration enregistrée.");
+  }
+
+  function renderList() {
+    const host = $("cfg-list");
+    $("btn-export").disabled = !configs.length;
+    $("storage-note").textContent = storageOK
+      ? "Les configurations sont enregistrées dans ce navigateur, sur cet appareil. Exportez-les pour en garder une copie ou les ouvrir ailleurs."
+      : "Ce navigateur bloque l'enregistrement pour ce fichier : les configurations ne seront conservées que jusqu'à la fermeture de la page. Utilisez « Exporter » pour les garder.";
+    if (!configs.length) {
+      host.innerHTML = `<p class="empty">Aucune configuration enregistrée pour l'instant. Réglez les paramètres puis cliquez sur « Enregistrer… ».</p>`;
+      return;
+    }
+    const q = $("cfg-search").value.trim().toLowerCase();
+    const items = configs.slice()
+      .sort((a, b) => b.modifie.localeCompare(a.modifie))
+      .filter(c => !q || (c.nom + "\n" + c.commentaire).toLowerCase().includes(q));
+    if (!items.length) { host.innerHTML = `<p class="empty">Aucune configuration ne correspond à « ${esc(q)} ».</p>`; return; }
+    host.innerHTML = items.map(c => {
+      const isCur = c.id === currentId;
+      return `<article class="cfg-item${isCur ? " current" : ""}" data-id="${esc(c.id)}">
+        <div class="cfg-item-main">
+          <div class="cfg-item-title"><span>${esc(c.nom)}</span>${isCur ? `<span class="badge">en cours</span>` : ""}</div>
+          <div class="cfg-item-date">${c.modifie !== c.cree ? "Modifiée le " : "Créée le "}${esc(dtf.format(new Date(c.modifie)))}</div>
+          ${c.commentaire ? `<p class="cfg-item-comment">${esc(c.commentaire)}</p>` : ""}
+          <div class="cfg-item-params">${esc(paramsLine(c.params))}</div>
+          <div class="cfg-item-res">${esc(resultLine(c.params))}</div>
+        </div>
+        <div class="cfg-item-actions">
+          <button type="button" class="btn primary sm" data-act="load">Charger</button>
+          <button type="button" class="btn sm" data-act="edit">Renommer / commenter</button>
+          <button type="button" class="btn sm danger" data-act="del">Supprimer</button>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  function loadConfig(id) {
+    const c = configs.find(x => x.id === id);
+    if (!c) return;
+    state = sanitizeParams(c.params);
+    setCurrent(c.id);
+    syncForm();
+    update();
+    if ($("dlg-list").open) $("dlg-list").close();
+    flash(`« ${shorten(c.nom, 40)} » chargée.`);
+  }
+
+  function deleteConfig(id, btn) {
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1";
+      btn.classList.add("armed");
+      btn.textContent = "Confirmer la suppression";
+      setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ""; btn.classList.remove("armed"); btn.textContent = "Supprimer"; } }, 3500);
+      return;
+    }
+    const c = configs.find(x => x.id === id);
+    configs = configs.filter(x => x.id !== id);
+    if (currentId === id) setCurrent(null);
+    writeStore();
+    renderList();
+    renderConfigBar();
+    if (c) importMsg(`« ${shorten(c.nom, 40)} » supprimée.`);
+  }
+
+  function exportConfigs() {
+    const data = JSON.stringify({ app: "simulateur-achat-location", version: 1, exporte: new Date().toISOString(), configurations: configs }, null, 2);
+    const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `configurations-immo-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  let importTimer = 0;
+  function importMsg(msg) {
+    $("import-msg").textContent = msg;
+    clearTimeout(importTimer);
+    importTimer = setTimeout(() => { $("import-msg").textContent = ""; }, 6000);
+  }
+  function importText(text) {
+    let list;
+    try { list = sanitizeList(JSON.parse(text)); }
+    catch (e) { importMsg("Fichier illisible : ce n'est pas un export du simulateur."); return; }
+    if (!list.length) { importMsg("Aucune configuration trouvée dans ce fichier."); return; }
+    let added = 0, updated = 0, skipped = 0;
+    list.forEach(c => {
+      const ex = configs.find(x => x.id === c.id);
+      if (!ex) { configs.push(c); added++; }
+      else if (c.modifie > ex.modifie) { Object.assign(ex, c); updated++; }
+      else skipped++;
+    });
+    writeStore();
+    renderList();
+    renderConfigBar();
+    const parts = [];
+    if (added) parts.push(`${added} ajoutée${added > 1 ? "s" : ""}`);
+    if (updated) parts.push(`${updated} mise${updated > 1 ? "s" : ""} à jour`);
+    if (skipped) parts.push(`${skipped} déjà présente${skipped > 1 ? "s" : ""}`);
+    importMsg("Import : " + parts.join(", ") + ".");
+  }
+
+  function initConfigs(hadHash) {
+    storageOK = storageAvailable();
+    configs = storageOK ? readStore() : [];
+    let lastId = null;
+    try { lastId = localStorage.getItem(CURRENT_KEY); } catch (e) {}
+    const remembered = configs.find(c => c.id === lastId);
+    // Page rouverte avec ses paramètres dans l'adresse : on garde la configuration en cours (éventuellement modifiée).
+    // Sinon, on ne la considère chargée que si les paramètres affichés lui correspondent exactement.
+    const match = (hadHash && remembered) ? remembered
+      : (remembered && sameParams(state, remembered.params)) ? remembered
+      : configs.find(c => sameParams(state, c.params));
+    currentId = match ? match.id : null;
+
+    $("btn-save").addEventListener("click", () => openSave("new"));
+    $("btn-list").addEventListener("click", () => { $("cfg-search").value = ""; renderList(); $("dlg-list").showModal(); });
+    $("list-close").addEventListener("click", () => $("dlg-list").close());
+    $("save-cancel").addEventListener("click", () => $("dlg-save").close());
+    $("save-form").addEventListener("submit", e => { e.preventDefault(); commitSave(false); });
+    $("save-secondary").addEventListener("click", () => commitSave(true));
+    $("cfg-search").addEventListener("input", renderList);
+    $("cfg-list").addEventListener("click", e => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      const id = btn.closest(".cfg-item").dataset.id;
+      if (btn.dataset.act === "load") loadConfig(id);
+      else if (btn.dataset.act === "edit") openSave("meta", id);
+      else if (btn.dataset.act === "del") deleteConfig(id, btn);
+    });
+    $("btn-export").addEventListener("click", exportConfigs);
+    $("btn-import").addEventListener("click", () => $("file-import").click());
+    $("file-import").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => importText(String(reader.result));
+      reader.onerror = () => importMsg("Impossible de lire ce fichier.");
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+    // fermer une fenêtre en cliquant sur le fond
+    ["dlg-save", "dlg-list"].forEach(id => $(id).addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); }));
+    // synchronisation entre onglets
+    window.addEventListener("storage", e => {
+      if (e.key !== STORE_KEY) return;
+      configs = readStore();
+      if (!currentConfig()) currentId = null;
+      renderConfigBar();
+      if ($("dlg-list").open) renderList();
+    });
+    renderConfigBar();
+  }
+
+  /* ======================= Orchestration ======================= */
+  let last = null;
+  function update() {
+    const p = Object.assign({}, state);
+    const s = simulate(p);
+    last = { s, p };
+    renderVerdict(s, p);
+    renderTiles(s, p);
+    renderBilan(s, p);
+    renderMensualites(s, p);
+    renderLocation(s, p);
+    renderLegends(s, p);
+    drawEffort(s, p);
+    renderPlacement(s, p);
+    drawEpargne(s, p);
+    drawPatrimoine(s, p);
+    drawGain(s, p);
+    renderYearsTable(s, p);
+    renderMethod(s, p);
+    writeHash();
+    renderConfigBar();
+  }
+  function redrawCharts() { if (last) { drawEffort(last.s, last.p); drawEpargne(last.s, last.p); drawPatrimoine(last.s, last.p); drawGain(last.s, last.p); } }
+
+  const hadHash = location.hash.length > 1;
+  buildForm();
+  readHash();
+  syncForm();
+  initConfigs(hadHash);
+  update();
+
+  let raf = 0, lastW = 0;
+  const ro = new ResizeObserver(() => {
+    const w = $("chart-patri").clientWidth;
+    if (w === lastW) return;
+    lastW = w;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(redrawCharts);
+  });
+  ro.observe(document.querySelector(".results"));
+  window.addEventListener("hashchange", () => { readHash(); syncForm(); update(); });
+
+  // exposé pour vérification
+  window.__simulate = simulate;
+})();
+</script>
+</body>
+</html>
